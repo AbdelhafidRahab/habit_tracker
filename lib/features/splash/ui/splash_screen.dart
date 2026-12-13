@@ -37,7 +37,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _goNext() async {
     await Future<void>.delayed(AppConstants.splashDuration);
     if (!mounted) return;
-    context.go(AppRoutes.home);
+    context.go(AppRoutes.today);
   }
 
   @override

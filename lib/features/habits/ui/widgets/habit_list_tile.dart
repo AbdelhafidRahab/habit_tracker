@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+import 'package:habit_tracker/core/database/app_database.dart';
+import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/theming/styles.dart';
+import 'package:habit_tracker/features/habits/data/models/schedule.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
+
+/// An action offered from a habit row's overflow menu.
+class HabitMenuAction {
+  const HabitMenuAction({
+    required this.label,
+    required this.icon,
+    required this.onSelected,
+    this.isDestructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+  final bool isDestructive;
+}
+
+/// Card row summarizing a habit (icon, name, schedule) with an overflow menu.
+class HabitListTile extends StatelessWidget {
+  const HabitListTile({
+    super.key,
+    required this.habit,
+    required this.actions,
+    this.onTap,
+  });
+
+  final Habit habit;
+  final List<HabitMenuAction> actions;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              HabitAvatar(iconName: habit.icon, color: habit.color),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      habit.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      Schedule.label(habit.scheduleMask),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<HabitMenuAction>(
+                tooltip: 'Actions for ${habit.name}',
+                onSelected: (action) => action.onSelected(),
+                itemBuilder: (context) => [
+                  for (final action in actions)
+                    PopupMenuItem(
+                      value: action,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          action.icon,
+                          color: action.isDestructive ? AppColors.error : null,
+                        ),
+                        title: Text(
+                          action.label,
+                          style: action.isDestructive
+                              ? const TextStyle(color: AppColors.error)
+                              : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -32,6 +32,10 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         // Add onUpgrade callbacks as the schema evolves.
+        beforeOpen: (details) async {
+          // SQLite ships with foreign key enforcement disabled.
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
       );
 
   static QueryExecutor _openConnection() {

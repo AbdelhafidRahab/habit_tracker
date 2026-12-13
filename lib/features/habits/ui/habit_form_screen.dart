@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:habit_tracker/core/routing/routes.dart';
+import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/theming/habit_palette.dart';
+import 'package:habit_tracker/core/theming/styles.dart';
+import 'package:habit_tracker/core/widgets/empty_state.dart';
+import 'package:habit_tracker/features/habits/data/models/schedule.dart';
+import 'package:habit_tracker/features/habits/logic/cubit/habit_form_cubit.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/delete_habit_dialog.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/habit_color_picker.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/icon_picker_sheet.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/weekday_selector.dart';
+
+/// Create or edit a habit: name, icon, color, and weekly schedule.
+class HabitFormScreen extends StatelessWidget {
+  const HabitFormScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<HabitFormCubit, HabitFormState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: _onStatusChanged,
+      builder: (context, state) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(state.isEditing ? 'Edit habit' : 'New habit'),
+            actions: [
+              if (state.isEditing && state.status != HabitFormStatus.notFound)
+                _HabitActionsMenu(state: state),
+            ],
+          ),
+          body: switch (state.status) {
+            HabitFormStatus.loading =>
+              const Center(child: CircularProgressIndicator()),
+            HabitFormStatus.notFound => const EmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'Habit not found',
+                message: 'This habit may have been deleted.',
+              ),
+            _ => _HabitFormBody(initialName: state.name),
+          },
+        );
+      },
+    );
+  }
+
+  void _onStatusChanged(BuildContext context, HabitFormState state) {
+    final messenger = ScaffoldMessenger.of(context);
+    switch (state.status) {
+      case HabitFormStatus.saved:
+        _close(context);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(state.isEditing ? 'Habit updated' : 'Habit created'),
+          ),
+        );
+      case HabitFormStatus.archived:
+        _close(context);
+        messenger.showSnackBar(
+          SnackBar(content: Text('Archived “${state.name.trim()}”')),
+        );
+      case HabitFormStatus.deleted:
+        _close(context);
+        messenger.showSnackBar(
+          SnackBar(content: Text('Deleted “${state.name.trim()}”')),
+        );
+      case HabitFormStatus.failure:
+        final message = state.errorMessage;
+        if (message != null) {
+          messenger.showSnackBar(SnackBar(content: Text(message)));
+        }
+      case HabitFormStatus.loading:
+      case HabitFormStatus.ready:
+      case HabitFormStatus.saving:
+      case HabitFormStatus.notFound:
+        break;
+    }
+  }
+
+  void _close(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.today);
+    }
+  }
+}
+
+enum _HabitAction { archive, restore, delete }
+
+class _HabitActionsMenu extends StatelessWidget {
+  const _HabitActionsMenu({required this.state});
+
+  final HabitFormState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HabitFormCubit>();
+
+    return PopupMenuButton<_HabitAction>(
+      tooltip: 'More actions',
+      enabled: !state.isBusy,
+      onSelected: (action) async {
+        switch (action) {
+          case _HabitAction.archive:
+            await cubit.archive();
+          case _HabitAction.restore:
+            await cubit.restore();
+          case _HabitAction.delete:
+            final confirmed = await confirmDeleteHabit(
+              context,
+              state.name.trim(),
+            );
+            if (confirmed) await cubit.delete();
+        }
+      },
+      itemBuilder: (context) => [
+        if (state.isArchived)
+          const PopupMenuItem(
+            value: _HabitAction.restore,
+            child: ListTile(
+              leading: Icon(Icons.unarchive_rounded),
+              title: Text('Restore'),
+              contentPadding: EdgeInsets.zero,
+            ),
+          )
+        else
+          const PopupMenuItem(
+            value: _HabitAction.archive,
+            child: ListTile(
+              leading: Icon(Icons.archive_rounded),
+              title: Text('Archive'),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        const PopupMenuItem(
+          value: _HabitAction.delete,
+          child: ListTile(
+            leading: Icon(Icons.delete_forever_rounded, color: AppColors.error),
+            title: Text('Delete', style: TextStyle(color: AppColors.error)),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HabitFormBody extends StatefulWidget {
+  const _HabitFormBody({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_HabitFormBody> createState() => _HabitFormBodyState();
+}
+
+class _HabitFormBodyState extends State<_HabitFormBody> {
+  late final TextEditingController _nameController =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickIcon(HabitFormState state) async {
+    final cubit = context.read<HabitFormCubit>();
+    final iconName = await showIconPicker(
+      context,
+      selected: state.iconName,
+      color: state.color,
+    );
+    if (iconName != null) cubit.iconChanged(iconName);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HabitFormCubit>();
+    final state = context.watch<HabitFormCubit>().state;
+    final textTheme = Theme.of(context).textTheme;
+    final accent = HabitPalette.toColor(state.color);
+
+    return Column(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                children: [
+                  if (state.isArchived) ...[
+                    const _ArchivedBanner(),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  Center(
+                    child: Semantics(
+                      button: true,
+                      label: 'Change icon',
+                      child: InkWell(
+                        onTap: () => _pickIcon(state),
+                        borderRadius: BorderRadius.circular(AppRadii.lg),
+                        child: HabitAvatar(
+                          iconName: state.iconName,
+                          color: state.color,
+                          size: 88,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => _pickIcon(state),
+                      icon: const Icon(Icons.grid_view_rounded, size: 18),
+                      label: const Text('Change icon'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextField(
+                    controller: _nameController,
+                    autofocus: !state.isEditing,
+                    maxLength: HabitFormState.maxNameLength,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.done,
+                    onChanged: cubit.nameChanged,
+                    onSubmitted: (_) => cubit.save(),
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      hintText: 'e.g. Drink water, Read 20 pages',
+                      errorText: state.showValidation ? state.nameError : null,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  const _SectionTitle('Color'),
+                  const SizedBox(height: AppSpacing.md),
+                  HabitColorPicker(
+                    selected: state.color,
+                    onSelected: cubit.colorChanged,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  const _SectionTitle('Schedule'),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    _scheduleSummary(state.scheduleMask),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _SchedulePresets(
+                    mask: state.scheduleMask,
+                    onSelected: cubit.scheduleChanged,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  WeekdaySelector(
+                    mask: state.scheduleMask,
+                    activeColor: accent,
+                    onDayToggled: cubit.dayToggled,
+                  ),
+                  if (state.showValidation && state.scheduleError != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      state.scheduleError!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: FilledButton(
+                onPressed: state.isBusy ? null : cubit.save,
+                child: state.status == HabitFormStatus.saving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(state.isEditing ? 'Save changes' : 'Create habit'),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _scheduleSummary(int mask) {
+    final count = Schedule.activeDayCount(mask);
+    if (count == 0) return 'No days selected';
+    if (count == 7) return 'Every day';
+    final perWeek = count == 1 ? '1 day a week' : '$count days a week';
+    return '${Schedule.label(mask)} · $perWeek';
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context)
+          .textTheme
+          .titleMedium
+          ?.copyWith(fontWeight: FontWeight.w700),
+    );
+  }
+}
+
+class _SchedulePresets extends StatelessWidget {
+  const _SchedulePresets({required this.mask, required this.onSelected});
+
+  final int mask;
+  final ValueChanged<int> onSelected;
+
+  static const Map<String, int> _presets = {
+    'Every day': Schedule.everyDay,
+    'Weekdays': Schedule.weekdays,
+    'Weekends': Schedule.weekends,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final preset in _presets.entries)
+          ChoiceChip(
+            label: Text(preset.key),
+            selected: mask == preset.value,
+            onSelected: (_) => onSelected(preset.value),
+          ),
+      ],
+    );
+  }
+}
+
+class _ArchivedBanner extends StatelessWidget {
+  const _ArchivedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.amberTint,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.archive_rounded, color: AppColors.amber),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              'This habit is archived. Restore it from the menu to see it '
+              'on your Today list again.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
