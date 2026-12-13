@@ -64,19 +64,24 @@ habit_tracker/
 │   └── svgs/
 ├── lib/
 │   ├── core/
+│   │   ├── database/             # Drift database & SQLite table definitions
 │   │   ├── di/                   # get_it service locator setup
 │   │   ├── global_fuctionality/  # Shared cross-feature logic and data
 │   │   ├── helpers/              # App constants, regex, extensions
+│   │   ├── icons/                # Full Material icon catalog & search
 │   │   ├── networking/           # Isolated HTTP client & error handling
 │   │   ├── routing/              # go_router configuration & route constants
-│   │   ├── theming/              # Color tokens, spacing, radii, Material theme
+│   │   ├── theming/              # Color tokens, palette, spacing, radii, theme
 │   │   └── widgets/              # Reusable UI components
 │   ├── features/
 │   │   ├── splash/               # Animated launch screen
-│   │   ├── home/                 # Today check-in screen
-│   │   └── habits/               # Habit management, schedules, and history
+│   │   ├── home/                 # Adaptive navigation shell (bar / rail)
+│   │   ├── today/                # Daily check-in screen & progress summary
+│   │   └── habits/               # Habit creation, schedules, archive, delete
 │   ├── main.dart                 # App entry point & DI initialization
 │   └── my_app.dart               # Root MaterialApp.router widget
+├── tool/
+│   └── generate_icon_catalog.dart # Regenerates the Material icon catalog
 └── test/                         # Unit and widget tests
 ```
 
@@ -109,7 +114,7 @@ dart run build_runner build --delete-conflicting-outputs
 
 # Run on a connected device or desktop
 flutter devices
-flutter run -d linux    # or android, macos, windows
+flutter run -d <device_id>  
 ```
 
 ### Quality Checks
