@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
+import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/data/repos/completion_repository.dart';
 import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
@@ -11,11 +12,11 @@ import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
 part 'today_state.dart';
 part 'today_cubit.freezed.dart';
 
-/// Presents the habits scheduled for the current day and their completion
-/// status, and handles one-tap check-ins.
+/// Presents the habits scheduled for the current day, their completion status,
+/// and their live streak counts, and handles one-tap check-ins.
 ///
-/// Combines two reactive sources — active habits and today's completions —
-/// so the view updates automatically whenever either changes.
+/// Combines two reactive sources — active habits and completions — so the view
+/// updates automatically whenever either changes.
 class TodayCubit extends Cubit<TodayState> {
   TodayCubit(
     this._habitRepository,
@@ -33,7 +34,7 @@ class TodayCubit extends Cubit<TodayState> {
 
   DateTime? _date;
   List<Habit>? _habits;
-  Set<int>? _completedHabitIds;
+  List<Completion>? _completions;
 
   /// Starts (or restarts) watching habits and completions for the current
   /// calendar day.
@@ -41,7 +42,7 @@ class TodayCubit extends Cubit<TodayState> {
     final today = _today();
     _date = today;
     _habits = null;
-    _completedHabitIds = null;
+    _completions = null;
 
     _habitsSubscription?.cancel();
     _completionsSubscription?.cancel();
@@ -54,9 +55,9 @@ class TodayCubit extends Cubit<TodayState> {
       onError: _onStreamError,
     );
     _completionsSubscription =
-        _completionRepository.watchCompletionsForDate(today).listen(
+        _completionRepository.watchAllCompletions().listen(
       (completions) {
-        _completedHabitIds = {for (final c in completions) c.habitId};
+        _completions = completions;
         _emitLoaded();
       },
       onError: _onStreamError,
@@ -85,16 +86,34 @@ class TodayCubit extends Cubit<TodayState> {
   void _emitLoaded() {
     final date = _date;
     final habits = _habits;
-    final completed = _completedHabitIds;
-    if (date == null || habits == null || completed == null || isClosed) {
+    final completions = _completions;
+    if (date == null || habits == null || completions == null || isClosed) {
       return;
     }
 
-    final scheduled = [
-      for (final habit in habits)
-        if (Schedule.isScheduledOn(habit.scheduleMask, date.weekday))
-          TodayHabit(habit: habit, isCompleted: completed.contains(habit.id)),
-    ];
+    final datesByHabit = <int, Set<DateTime>>{};
+    for (final c in completions) {
+      (datesByHabit[c.habitId] ??= <DateTime>{})
+          .add(StreakCalculator.normalizeDate(c.date));
+    }
+
+    final scheduled = <TodayHabit>[];
+    for (final habit in habits) {
+      if (!Schedule.isScheduledOn(habit.scheduleMask, date.weekday)) continue;
+      final days = datesByHabit[habit.id] ?? const <DateTime>{};
+      final streaks = StreakCalculator.computeStreaks(
+        scheduleMask: habit.scheduleMask,
+        completionDates: days,
+        today: date,
+      );
+      scheduled.add(
+        TodayHabit(
+          habit: habit,
+          isCompleted: days.contains(date),
+          currentStreak: streaks.current,
+        ),
+      );
+    }
 
     emit(
       TodayState.loaded(
@@ -112,10 +131,7 @@ class TodayCubit extends Cubit<TodayState> {
     }
   }
 
-  DateTime _today() {
-    final now = _clock();
-    return DateTime(now.year, now.month, now.day);
-  }
+  DateTime _today() => StreakCalculator.normalizeDate(_clock());
 
   @override
   Future<void> close() async {

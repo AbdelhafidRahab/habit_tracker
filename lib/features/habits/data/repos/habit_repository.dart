@@ -52,6 +52,12 @@ class HabitRepository {
         .getSingleOrNull();
   }
 
+  /// Reactively watches a single habit by [id], emitting `null` if deleted.
+  Stream<Habit?> watchHabitById(int id) {
+    return (_db.select(_db.habits)..where((h) => h.id.equals(id)))
+        .watchSingleOrNull();
+  }
+
   /// Creates a new habit and returns its generated id.
   Future<int> createHabit({
     required String name,

@@ -4,9 +4,14 @@ abstract final class AppRoutes {
   static const String splash = '/';
   static const String today = '/today';
   static const String habits = '/habits';
+  static const String insights = '/insights';
   static const String newHabit = '/habits/new';
   static const String archivedHabits = '/habits/archived';
+  static const String habitDetail = '/habits/:id';
   static const String editHabit = '/habits/:id/edit';
+
+  /// Concrete path for viewing streaks and history of the habit with [id].
+  static String habitDetailPath(int id) => '/habits/$id';
 
   /// Concrete path for editing the habit with [id].
   static String editHabitPath(int id) => '/habits/$id/edit';

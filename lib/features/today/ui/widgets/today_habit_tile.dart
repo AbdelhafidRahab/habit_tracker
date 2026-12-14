@@ -5,23 +5,24 @@ import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/streak_badge.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 
 /// One-tap check-in row for a habit scheduled today.
 ///
 /// Tapping anywhere on the card toggles today's completion; long-pressing
-/// opens the habit editor.
+/// opens the habit's detail and streak history view.
 class TodayHabitTile extends StatelessWidget {
   const TodayHabitTile({
     super.key,
     required this.item,
     required this.onToggle,
-    required this.onEdit,
+    required this.onOpenDetails,
   });
 
   final TodayHabit item;
   final VoidCallback onToggle;
-  final VoidCallback onEdit;
+  final VoidCallback onOpenDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +50,7 @@ class TodayHabitTile extends StatelessWidget {
         ),
         child: InkWell(
           onTap: onToggle,
-          onLongPress: onEdit,
+          onLongPress: onOpenDetails,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
@@ -90,6 +91,10 @@ class TodayHabitTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (item.currentStreak > 0) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  StreakBadge(streak: item.currentStreak),
+                ],
                 const SizedBox(width: AppSpacing.sm),
                 _CheckIndicator(completed: completed, accent: accent),
               ],

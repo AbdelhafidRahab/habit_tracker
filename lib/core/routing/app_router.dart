@@ -4,12 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import 'package:habit_tracker/core/di/dependency_injection.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
+import 'package:habit_tracker/features/habits/logic/cubit/habit_detail_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_form_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_list_cubit.dart';
 import 'package:habit_tracker/features/habits/ui/archived_habits_screen.dart';
+import 'package:habit_tracker/features/habits/ui/habit_detail_screen.dart';
 import 'package:habit_tracker/features/habits/ui/habit_form_screen.dart';
 import 'package:habit_tracker/features/habits/ui/habits_screen.dart';
 import 'package:habit_tracker/features/home/ui/home_screen.dart';
+import 'package:habit_tracker/features/insights/logic/cubit/insights_cubit.dart';
+import 'package:habit_tracker/features/insights/ui/insights_screen.dart';
 import 'package:habit_tracker/features/splash/ui/splash_screen.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 import 'package:habit_tracker/features/today/ui/today_screen.dart';
@@ -55,6 +59,17 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.splash}) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.insights,
+                builder: (context, state) => BlocProvider<InsightsCubit>(
+                  create: (_) => getIt<InsightsCubit>()..watchInsights(),
+                  child: const InsightsScreen(),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -83,6 +98,17 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.splash}) {
           return BlocProvider<HabitFormCubit>(
             create: (_) => getIt<HabitFormCubit>()..load(habitId: id),
             child: const HabitFormScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.habitDetail,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? -1;
+          return BlocProvider<HabitDetailCubit>(
+            create: (_) => getIt<HabitDetailCubit>()..watchHabit(id),
+            child: const HabitDetailScreen(),
           );
         },
       ),

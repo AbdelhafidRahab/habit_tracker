@@ -28,6 +28,7 @@ class HabitsScreen extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'habits_fab',
         tooltip: 'New habit',
         onPressed: () => context.push(AppRoutes.newHabit),
         child: const Icon(Icons.add_rounded),
@@ -51,7 +52,11 @@ class HabitsScreen extends StatelessWidget {
                 label: const Text('New habit'),
               ),
             ),
-          HabitListLoaded(:final habits) => _ActiveHabitList(habits: habits),
+          HabitListLoaded(:final habits, :final streaksByHabitId) =>
+            _ActiveHabitList(
+              habits: habits,
+              streaksByHabitId: streaksByHabitId,
+            ),
         },
       ),
     );
@@ -59,9 +64,13 @@ class HabitsScreen extends StatelessWidget {
 }
 
 class _ActiveHabitList extends StatelessWidget {
-  const _ActiveHabitList({required this.habits});
+  const _ActiveHabitList({
+    required this.habits,
+    required this.streaksByHabitId,
+  });
 
   final List<Habit> habits;
+  final Map<int, int> streaksByHabitId;
 
   Future<void> _archive(BuildContext context, Habit habit) async {
     final cubit = context.read<HabitListCubit>();
@@ -124,7 +133,8 @@ class _ActiveHabitList extends StatelessWidget {
             return HabitListTile(
               key: ValueKey(habit.id),
               habit: habit,
-              onTap: () => context.push(AppRoutes.editHabitPath(habit.id)),
+              streak: streaksByHabitId[habit.id] ?? 0,
+              onTap: () => context.push(AppRoutes.habitDetailPath(habit.id)),
               actions: [
                 HabitMenuAction(
                   label: 'Edit',

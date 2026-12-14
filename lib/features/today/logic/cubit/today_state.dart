@@ -1,11 +1,13 @@
 part of 'today_cubit.dart';
 
-/// A habit scheduled for today together with its completion status.
+/// A habit scheduled for today together with its completion status and live
+/// current streak.
 @freezed
 abstract class TodayHabit with _$TodayHabit {
   const factory TodayHabit({
     required Habit habit,
     required bool isCompleted,
+    @Default(0) int currentStreak,
   }) = _TodayHabit;
 }
 

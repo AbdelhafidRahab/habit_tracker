@@ -76,8 +76,9 @@ habit_tracker/
 │   ├── features/
 │   │   ├── splash/               # Animated launch screen
 │   │   ├── home/                 # Adaptive navigation shell (bar / rail)
-│   │   ├── today/                # Daily check-in screen & progress summary
-│   │   └── habits/               # Habit creation, schedules, archive, delete
+│   │   ├── today/                # Daily check-in screen & live streak badges
+│   │   ├── habits/               # Habit CRUD, schedules, detail & 12-week heatmap
+│   │   └── insights/             # 7/30/90-day completion rates & activity heatmap
 │   ├── main.dart                 # App entry point & DI initialization
 │   └── my_app.dart               # Root MaterialApp.router widget
 ├── tool/
