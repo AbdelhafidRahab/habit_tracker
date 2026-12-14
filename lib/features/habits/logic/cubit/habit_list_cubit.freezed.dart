@@ -123,11 +123,11 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( List<Habit> habits)?  loaded,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( List<Habit> habits,  Map<int, int> streaksByHabitId)?  loaded,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HabitListLoading() when loading != null:
 return loading();case HabitListLoaded() when loaded != null:
-return loaded(_that.habits);case HabitListFailure() when failure != null:
+return loaded(_that.habits,_that.streaksByHabitId);case HabitListFailure() when failure != null:
 return failure(_that.message);case _:
   return orElse();
 
@@ -146,11 +146,11 @@ return failure(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( List<Habit> habits)  loaded,required TResult Function( String message)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( List<Habit> habits,  Map<int, int> streaksByHabitId)  loaded,required TResult Function( String message)  failure,}) {final _that = this;
 switch (_that) {
 case HabitListLoading():
 return loading();case HabitListLoaded():
-return loaded(_that.habits);case HabitListFailure():
+return loaded(_that.habits,_that.streaksByHabitId);case HabitListFailure():
 return failure(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -165,11 +165,11 @@ return failure(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( List<Habit> habits)?  loaded,TResult? Function( String message)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( List<Habit> habits,  Map<int, int> streaksByHabitId)?  loaded,TResult? Function( String message)?  failure,}) {final _that = this;
 switch (_that) {
 case HabitListLoading() when loading != null:
 return loading();case HabitListLoaded() when loaded != null:
-return loaded(_that.habits);case HabitListFailure() when failure != null:
+return loaded(_that.habits,_that.streaksByHabitId);case HabitListFailure() when failure != null:
 return failure(_that.message);case _:
   return null;
 
@@ -214,7 +214,7 @@ String toString() {
 
 
 class HabitListLoaded implements HabitListState {
-  const HabitListLoaded( List<Habit> habits): _habits = habits;
+  const HabitListLoaded( List<Habit> habits, { Map<int, int> streaksByHabitId = const <int, int>{}}): _habits = habits,_streaksByHabitId = streaksByHabitId;
   
 
  final  List<Habit> _habits;
@@ -222,6 +222,13 @@ class HabitListLoaded implements HabitListState {
   if (_habits is EqualUnmodifiableListView) return _habits;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_habits);
+}
+
+ final  Map<int, int> _streaksByHabitId;
+@JsonKey() Map<int, int> get streaksByHabitId {
+  if (_streaksByHabitId is EqualUnmodifiableMapView) return _streaksByHabitId;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_streaksByHabitId);
 }
 
 
@@ -235,16 +242,16 @@ $HabitListLoadedCopyWith<HabitListLoaded> get copyWith => _$HabitListLoadedCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitListLoaded&&const DeepCollectionEquality().equals(other._habits, _habits));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitListLoaded&&const DeepCollectionEquality().equals(other._habits, _habits)&&const DeepCollectionEquality().equals(other._streaksByHabitId, _streaksByHabitId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_habits));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_habits),const DeepCollectionEquality().hash(_streaksByHabitId));
 
 @override
 String toString() {
-  return 'HabitListState.loaded(habits: $habits)';
+  return 'HabitListState.loaded(habits: $habits, streaksByHabitId: $streaksByHabitId)';
 }
 
 
@@ -255,7 +262,7 @@ abstract mixin class $HabitListLoadedCopyWith<$Res> implements $HabitListStateCo
   factory $HabitListLoadedCopyWith(HabitListLoaded value, $Res Function(HabitListLoaded) _then) = _$HabitListLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Habit> habits
+ List<Habit> habits, Map<int, int> streaksByHabitId
 });
 
 
@@ -272,10 +279,11 @@ class _$HabitListLoadedCopyWithImpl<$Res>
 
 /// Create a copy of HabitListState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? habits = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? habits = null,Object? streaksByHabitId = null,}) {
   return _then(HabitListLoaded(
 null == habits ? _self._habits : habits // ignore: cast_nullable_to_non_nullable
-as List<Habit>,
+as List<Habit>,streaksByHabitId: null == streaksByHabitId ? _self._streaksByHabitId : streaksByHabitId // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 

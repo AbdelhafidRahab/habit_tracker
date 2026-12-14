@@ -34,8 +34,11 @@ class ArchivedHabitsScreen extends StatelessWidget {
               message: 'Archived habits keep their history and can be '
                   'restored at any time.',
             ),
-          HabitListLoaded(:final habits) =>
-            _ArchivedHabitList(habits: habits),
+          HabitListLoaded(:final habits, :final streaksByHabitId) =>
+            _ArchivedHabitList(
+              habits: habits,
+              streaksByHabitId: streaksByHabitId,
+            ),
         },
       ),
     );
@@ -43,9 +46,13 @@ class ArchivedHabitsScreen extends StatelessWidget {
 }
 
 class _ArchivedHabitList extends StatelessWidget {
-  const _ArchivedHabitList({required this.habits});
+  const _ArchivedHabitList({
+    required this.habits,
+    required this.streaksByHabitId,
+  });
 
   final List<Habit> habits;
+  final Map<int, int> streaksByHabitId;
 
   Future<void> _restore(BuildContext context, Habit habit) async {
     final cubit = context.read<HabitListCubit>();
@@ -99,8 +106,15 @@ class _ArchivedHabitList extends StatelessWidget {
             return HabitListTile(
               key: ValueKey(habit.id),
               habit: habit,
-              onTap: () => context.push(AppRoutes.editHabitPath(habit.id)),
+              streak: streaksByHabitId[habit.id] ?? 0,
+              onTap: () => context.push(AppRoutes.habitDetailPath(habit.id)),
               actions: [
+                HabitMenuAction(
+                  label: 'Edit',
+                  icon: Icons.edit_rounded,
+                  onSelected: () =>
+                      context.push(AppRoutes.editHabitPath(habit.id)),
+                ),
                 HabitMenuAction(
                   label: 'Restore',
                   icon: Icons.unarchive_rounded,

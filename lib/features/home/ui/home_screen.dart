@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:habit_tracker/core/theming/colors.dart';
 
-/// Adaptive navigation shell hosting the primary destinations (Today and
-/// Habits).
+/// Adaptive navigation shell hosting the primary destinations (Today, Habits,
+/// and Insights).
 ///
 /// Uses a bottom [NavigationBar] on compact viewports and a leading
 /// [NavigationRail] on wide desktop windows.
@@ -62,6 +62,11 @@ class HomeScreen extends StatelessWidget {
                   selectedIcon: Icon(Icons.checklist_rounded),
                   label: Text('Habits'),
                 ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.insights_outlined),
+                  selectedIcon: Icon(Icons.insights_rounded),
+                  label: Text('Insights'),
+                ),
               ],
             ),
             const VerticalDivider(width: 1, thickness: 1),
@@ -90,6 +95,11 @@ class HomeScreen extends StatelessWidget {
               icon: Icon(Icons.checklist_outlined),
               selectedIcon: Icon(Icons.checklist_rounded),
               label: 'Habits',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights_rounded),
+              label: 'Insights',
             ),
           ],
         ),

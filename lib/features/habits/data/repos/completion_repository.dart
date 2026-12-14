@@ -46,6 +46,21 @@ class CompletionRepository {
         .watch();
   }
 
+  /// Watches the full completion history for [habitId], oldest first.
+  Stream<List<Completion>> watchCompletionsForHabit(int habitId) {
+    return (_db.select(_db.completions)
+          ..where((c) => c.habitId.equals(habitId))
+          ..orderBy([(c) => OrderingTerm.asc(c.date)]))
+        .watch();
+  }
+
+  /// Watches all completion records across habits, oldest first.
+  Stream<List<Completion>> watchAllCompletions() {
+    return (_db.select(_db.completions)
+          ..orderBy([(c) => OrderingTerm.asc(c.date)]))
+        .watch();
+  }
+
   /// Returns completions for a single habit within an inclusive date range.
   ///
   /// Useful for streak calculation and heatmap rendering.

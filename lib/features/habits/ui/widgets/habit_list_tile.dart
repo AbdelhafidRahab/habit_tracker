@@ -5,6 +5,7 @@ import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/streak_badge.dart';
 
 /// An action offered from a habit row's overflow menu.
 class HabitMenuAction {
@@ -21,17 +22,20 @@ class HabitMenuAction {
   final bool isDestructive;
 }
 
-/// Card row summarizing a habit (icon, name, schedule) with an overflow menu.
+/// Card row summarizing a habit (icon, name, schedule, optional streak) with
+/// an overflow menu.
 class HabitListTile extends StatelessWidget {
   const HabitListTile({
     super.key,
     required this.habit,
     required this.actions,
+    this.streak = 0,
     this.onTap,
   });
 
   final Habit habit;
   final List<HabitMenuAction> actions;
+  final int streak;
   final VoidCallback? onTap;
 
   @override
@@ -75,6 +79,10 @@ class HabitListTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (streak > 0) ...[
+                const SizedBox(width: AppSpacing.sm),
+                StreakBadge(streak: streak),
+              ],
               PopupMenuButton<HabitMenuAction>(
                 tooltip: 'Actions for ${habit.name}',
                 onSelected: (action) => action.onSelected(),

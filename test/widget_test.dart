@@ -87,4 +87,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 50));
   });
+
+  testWidgets('displays habit detail heatmap, streaks, and Insights tab',
+      (WidgetTester tester) async {
+    await setupDependencyInjection(
+      database: db,
+      initialLocation: AppRoutes.today,
+    );
+
+    await tester.pumpWidget(const MyApp());
+    await pumpFrames(tester);
+
+    // Create and complete a habit so streak becomes 1.
+    await tester.tap(find.text('Create habit'));
+    await pumpFrames(tester);
+    await tester.enterText(find.byType(TextField), 'Read 20 pages');
+    await tester.tap(find.text('Create habit').last);
+    await pumpFrames(tester);
+
+    await tester.tap(find.text('Read 20 pages'));
+    await pumpFrames(tester);
+
+    // Switch to Habits tab and open Habit Detail.
+    await tester.tap(find.text('Habits'));
+    await pumpFrames(tester);
+    await tester.tap(find.text('Read 20 pages'));
+    await pumpFrames(tester);
+
+    expect(find.text('Current streak'), findsOneWidget);
+    expect(find.text('Longest streak'), findsOneWidget);
+    expect(find.text('Last 12 weeks'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('7 days'), 200);
+    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('30 days'), findsOneWidget);
+    expect(find.text('90 days'), findsOneWidget);
+
+    // Return to shell and open Insights tab.
+    await tester.pageBack();
+    await pumpFrames(tester);
+    await tester.tap(find.text('Insights'));
+    await pumpFrames(tester);
+
+    expect(find.text('Best active streak'), findsOneWidget);
+    expect(find.text('Activity · Last 12 weeks'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Habits breakdown'), 200);
+    expect(find.text('Habits breakdown'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
 }

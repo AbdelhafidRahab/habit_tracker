@@ -56,6 +56,7 @@ class _TodayScreenState extends State<TodayScreen>
     return Scaffold(
       appBar: AppBar(title: const Text('Today')),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'today_fab',
         tooltip: 'New habit',
         onPressed: () => context.push(AppRoutes.newHabit),
         child: const Icon(Icons.add_rounded),
@@ -140,8 +141,8 @@ class _TodayHabitList extends StatelessWidget {
                 key: ValueKey(habits[i].habit.id),
                 item: habits[i],
                 onToggle: () => onToggle(habits[i].habit.id),
-                onEdit: () => context.push(
-                  AppRoutes.editHabitPath(habits[i].habit.id),
+                onOpenDetails: () => context.push(
+                  AppRoutes.habitDetailPath(habits[i].habit.id),
                 ),
               ),
             ],

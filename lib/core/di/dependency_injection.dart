@@ -7,8 +7,10 @@ import 'package:habit_tracker/core/routing/app_router.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/features/habits/data/repos/completion_repository.dart';
 import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
+import 'package:habit_tracker/features/habits/logic/cubit/habit_detail_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_form_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_list_cubit.dart';
+import 'package:habit_tracker/features/insights/logic/cubit/insights_cubit.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 
 /// Service locator — register shared dependencies once at app startup.
@@ -50,8 +52,24 @@ Future<void> setupDependencyInjection({
   getIt.registerFactory<HabitFormCubit>(
     () => HabitFormCubit(getIt<HabitRepository>()),
   );
+  getIt.registerFactory<HabitDetailCubit>(
+    () => HabitDetailCubit(
+      getIt<HabitRepository>(),
+      getIt<CompletionRepository>(),
+    ),
+  );
+  getIt.registerFactory<InsightsCubit>(
+    () => InsightsCubit(
+      getIt<HabitRepository>(),
+      getIt<CompletionRepository>(),
+    ),
+  );
   getIt.registerFactoryParam<HabitListCubit, HabitListFilter, void>(
-    (filter, _) => HabitListCubit(getIt<HabitRepository>(), filter: filter),
+    (filter, _) => HabitListCubit(
+      getIt<HabitRepository>(),
+      filter: filter,
+      completionRepository: getIt<CompletionRepository>(),
+    ),
   );
 
   // ── Routing ───────────────────────────────────────────────────────
