@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
+import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
@@ -15,7 +17,8 @@ import 'package:habit_tracker/features/habits/ui/widgets/habit_color_picker.dart
 import 'package:habit_tracker/features/habits/ui/widgets/icon_picker_sheet.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/weekday_selector.dart';
 
-/// Create or edit a habit: name, icon, color, and weekly schedule.
+/// Create or edit a habit: name, icon, color, weekly schedule, and optional
+/// local reminder time.
 class HabitFormScreen extends StatelessWidget {
   const HabitFormScreen({super.key});
 
@@ -100,6 +103,7 @@ class _HabitActionsMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<HabitFormCubit>();
+    final errorColor = Theme.of(context).colorScheme.error;
 
     return PopupMenuButton<_HabitAction>(
       tooltip: 'More actions',
@@ -137,11 +141,11 @@ class _HabitActionsMenu extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
             ),
           ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _HabitAction.delete,
           child: ListTile(
-            leading: Icon(Icons.delete_forever_rounded, color: AppColors.error),
-            title: Text('Delete', style: TextStyle(color: AppColors.error)),
+            leading: Icon(Icons.delete_forever_rounded, color: errorColor),
+            title: Text('Delete', style: TextStyle(color: errorColor)),
             contentPadding: EdgeInsets.zero,
           ),
         ),
@@ -179,11 +183,47 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
     if (iconName != null) cubit.iconChanged(iconName);
   }
 
+  Future<void> _toggleReminder(bool enabled) async {
+    final cubit = context.read<HabitFormCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await cubit.setReminderEnabled(enabled);
+    if (!ok) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Notification permission was denied. Enable notifications in '
+              'system settings to use reminders.',
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<void> _pickReminderTime(int currentMinutes) async {
+    final cubit = context.read<HabitFormCubit>();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: ReminderTime.toTimeOfDay(currentMinutes),
+    );
+    if (picked != null) {
+      cubit.reminderTimeChanged(ReminderTime.fromTimeOfDay(picked));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<HabitFormCubit>();
     final state = context.watch<HabitFormCubit>().state;
-    final textTheme = Theme.of(context).textTheme;
+    final firstDayOfWeek = context
+            .watch<AppPreferencesCubit?>()
+            ?.state
+            .firstDayOfWeek ??
+        DateTime.monday;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
     final accent = HabitPalette.toColor(state.color);
 
     return Column(
@@ -251,7 +291,7 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
                   Text(
                     _scheduleSummary(state.scheduleMask),
                     style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -263,6 +303,7 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
                   WeekdaySelector(
                     mask: state.scheduleMask,
                     activeColor: accent,
+                    firstDayOfWeek: firstDayOfWeek,
                     onDayToggled: cubit.dayToggled,
                   ),
                   if (state.showValidation && state.scheduleError != null) ...[
@@ -270,10 +311,47 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
                     Text(
                       state.scheduleError!,
                       style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
+                        color: colorScheme.error,
                       ),
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.xl),
+                  const _SectionTitle('Reminder'),
+                  const SizedBox(height: AppSpacing.sm),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          title: const Text('Remind me on scheduled days'),
+                          subtitle: Text(
+                            state.reminderMinutes != null
+                                ? 'Notifies at '
+                                    '${ReminderTime.format(state.reminderMinutes!)}'
+                                : 'Off',
+                          ),
+                          value: state.hasReminder,
+                          onChanged: _toggleReminder,
+                        ),
+                        if (state.reminderMinutes != null) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.schedule_rounded),
+                            title: const Text('Reminder time'),
+                            trailing: Text(
+                              ReminderTime.format(state.reminderMinutes!),
+                              style: textTheme.titleSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onTap: () =>
+                                _pickReminderTime(state.reminderMinutes!),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -293,11 +371,11 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
               child: FilledButton(
                 onPressed: state.isBusy ? null : cubit.save,
                 child: state.status == HabitFormStatus.saving
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: colorScheme.onPrimary,
                         ),
                       )
                     : Text(state.isEditing ? 'Save changes' : 'Create habit'),
@@ -369,10 +447,15 @@ class _ArchivedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.amberTint,
+        color: isDark
+            ? AppColors.amber.withValues(alpha: 0.18)
+            : AppColors.amberTint,
         borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Row(
@@ -383,7 +466,7 @@ class _ArchivedBanner extends StatelessWidget {
             child: Text(
               'This habit is archived. Restore it from the menu to see it '
               'on your Today list again.',
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium,
             ),
           ),
         ],

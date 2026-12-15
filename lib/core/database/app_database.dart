@@ -26,12 +26,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
-        // Add onUpgrade callbacks as the schema evolves.
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(habits, habits.reminderMinutes);
+          }
+        },
         beforeOpen: (details) async {
           // SQLite ships with foreign key enforcement disabled.
           await customStatement('PRAGMA foreign_keys = ON');

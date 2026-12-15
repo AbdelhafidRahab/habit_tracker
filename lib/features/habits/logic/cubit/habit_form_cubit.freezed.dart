@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$HabitFormState {
 
  HabitFormStatus get status;/// Id of the habit being edited, or `null` when creating a new habit.
- int? get habitId; String get name; String get iconName; int get color; int get scheduleMask; bool get isArchived;/// Whether validation errors should be shown (set after a save attempt).
+ int? get habitId; String get name; String get iconName; int get color; int get scheduleMask;/// Minutes since midnight (`0..1439`), or `null` if reminder is off.
+ int? get reminderMinutes; bool get isArchived;/// Whether validation errors should be shown (set after a save attempt).
  bool get showValidation; String? get errorMessage;
 /// Create a copy of HabitFormState
 /// with the given fields replaced by the non-null parameter values.
@@ -28,16 +29,16 @@ $HabitFormStateCopyWith<HabitFormState> get copyWith => _$HabitFormStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitFormState&&(identical(other.status, status) || other.status == status)&&(identical(other.habitId, habitId) || other.habitId == habitId)&&(identical(other.name, name) || other.name == name)&&(identical(other.iconName, iconName) || other.iconName == iconName)&&(identical(other.color, color) || other.color == color)&&(identical(other.scheduleMask, scheduleMask) || other.scheduleMask == scheduleMask)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.showValidation, showValidation) || other.showValidation == showValidation)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitFormState&&(identical(other.status, status) || other.status == status)&&(identical(other.habitId, habitId) || other.habitId == habitId)&&(identical(other.name, name) || other.name == name)&&(identical(other.iconName, iconName) || other.iconName == iconName)&&(identical(other.color, color) || other.color == color)&&(identical(other.scheduleMask, scheduleMask) || other.scheduleMask == scheduleMask)&&(identical(other.reminderMinutes, reminderMinutes) || other.reminderMinutes == reminderMinutes)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.showValidation, showValidation) || other.showValidation == showValidation)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,habitId,name,iconName,color,scheduleMask,isArchived,showValidation,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,habitId,name,iconName,color,scheduleMask,reminderMinutes,isArchived,showValidation,errorMessage);
 
 @override
 String toString() {
-  return 'HabitFormState(status: $status, habitId: $habitId, name: $name, iconName: $iconName, color: $color, scheduleMask: $scheduleMask, isArchived: $isArchived, showValidation: $showValidation, errorMessage: $errorMessage)';
+  return 'HabitFormState(status: $status, habitId: $habitId, name: $name, iconName: $iconName, color: $color, scheduleMask: $scheduleMask, reminderMinutes: $reminderMinutes, isArchived: $isArchived, showValidation: $showValidation, errorMessage: $errorMessage)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $HabitFormStateCopyWith<$Res>  {
   factory $HabitFormStateCopyWith(HabitFormState value, $Res Function(HabitFormState) _then) = _$HabitFormStateCopyWithImpl;
 @useResult
 $Res call({
- HabitFormStatus status, int? habitId, String name, String iconName, int color, int scheduleMask, bool isArchived, bool showValidation, String? errorMessage
+ HabitFormStatus status, int? habitId, String name, String iconName, int color, int scheduleMask, int? reminderMinutes, bool isArchived, bool showValidation, String? errorMessage
 });
 
 
@@ -65,7 +66,7 @@ class _$HabitFormStateCopyWithImpl<$Res>
 
 /// Create a copy of HabitFormState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? habitId = freezed,Object? name = null,Object? iconName = null,Object? color = null,Object? scheduleMask = null,Object? isArchived = null,Object? showValidation = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? habitId = freezed,Object? name = null,Object? iconName = null,Object? color = null,Object? scheduleMask = null,Object? reminderMinutes = freezed,Object? isArchived = null,Object? showValidation = null,Object? errorMessage = freezed,}) {
   return _then(HabitFormState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as HabitFormStatus,habitId: freezed == habitId ? _self.habitId : habitId // ignore: cast_nullable_to_non_nullable
@@ -73,7 +74,8 @@ as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_n
 as String,iconName: null == iconName ? _self.iconName : iconName // ignore: cast_nullable_to_non_nullable
 as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as int,scheduleMask: null == scheduleMask ? _self.scheduleMask : scheduleMask // ignore: cast_nullable_to_non_nullable
-as int,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
+as int,reminderMinutes: freezed == reminderMinutes ? _self.reminderMinutes : reminderMinutes // ignore: cast_nullable_to_non_nullable
+as int?,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
 as bool,showValidation: null == showValidation ? _self.showValidation : showValidation // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -161,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  bool isArchived,  bool showValidation,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  int? reminderMinutes,  bool isArchived,  bool showValidation,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HabitFormState() when $default != null:
-return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
+return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.reminderMinutes,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -182,10 +184,10 @@ return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  bool isArchived,  bool showValidation,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  int? reminderMinutes,  bool isArchived,  bool showValidation,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _HabitFormState():
-return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
+return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.reminderMinutes,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +204,10 @@ return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  bool isArchived,  bool showValidation,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( HabitFormStatus status,  int? habitId,  String name,  String iconName,  int color,  int scheduleMask,  int? reminderMinutes,  bool isArchived,  bool showValidation,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _HabitFormState() when $default != null:
-return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
+return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color,_that.scheduleMask,_that.reminderMinutes,_that.isArchived,_that.showValidation,_that.errorMessage);case _:
   return null;
 
 }
@@ -217,7 +219,7 @@ return $default(_that.status,_that.habitId,_that.name,_that.iconName,_that.color
 
 
 class _HabitFormState extends HabitFormState {
-  const _HabitFormState({this.status = HabitFormStatus.loading, this.habitId, this.name = '', this.iconName = HabitIcons.defaultName, this.color = HabitPalette.defaultColor, this.scheduleMask = Schedule.everyDay, this.isArchived = false, this.showValidation = false, this.errorMessage}): super._();
+  const _HabitFormState({this.status = HabitFormStatus.loading, this.habitId, this.name = '', this.iconName = HabitIcons.defaultName, this.color = HabitPalette.defaultColor, this.scheduleMask = Schedule.everyDay, this.reminderMinutes, this.isArchived = false, this.showValidation = false, this.errorMessage}): super._();
   
 
 @override@JsonKey() final  HabitFormStatus status;
@@ -227,6 +229,8 @@ class _HabitFormState extends HabitFormState {
 @override@JsonKey() final  String iconName;
 @override@JsonKey() final  int color;
 @override@JsonKey() final  int scheduleMask;
+/// Minutes since midnight (`0..1439`), or `null` if reminder is off.
+@override final  int? reminderMinutes;
 @override@JsonKey() final  bool isArchived;
 /// Whether validation errors should be shown (set after a save attempt).
 @override@JsonKey() final  bool showValidation;
@@ -242,16 +246,16 @@ _$HabitFormStateCopyWith<_HabitFormState> get copyWith => __$HabitFormStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HabitFormState&&(identical(other.status, status) || other.status == status)&&(identical(other.habitId, habitId) || other.habitId == habitId)&&(identical(other.name, name) || other.name == name)&&(identical(other.iconName, iconName) || other.iconName == iconName)&&(identical(other.color, color) || other.color == color)&&(identical(other.scheduleMask, scheduleMask) || other.scheduleMask == scheduleMask)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.showValidation, showValidation) || other.showValidation == showValidation)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HabitFormState&&(identical(other.status, status) || other.status == status)&&(identical(other.habitId, habitId) || other.habitId == habitId)&&(identical(other.name, name) || other.name == name)&&(identical(other.iconName, iconName) || other.iconName == iconName)&&(identical(other.color, color) || other.color == color)&&(identical(other.scheduleMask, scheduleMask) || other.scheduleMask == scheduleMask)&&(identical(other.reminderMinutes, reminderMinutes) || other.reminderMinutes == reminderMinutes)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.showValidation, showValidation) || other.showValidation == showValidation)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,habitId,name,iconName,color,scheduleMask,isArchived,showValidation,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,habitId,name,iconName,color,scheduleMask,reminderMinutes,isArchived,showValidation,errorMessage);
 
 @override
 String toString() {
-  return 'HabitFormState(status: $status, habitId: $habitId, name: $name, iconName: $iconName, color: $color, scheduleMask: $scheduleMask, isArchived: $isArchived, showValidation: $showValidation, errorMessage: $errorMessage)';
+  return 'HabitFormState(status: $status, habitId: $habitId, name: $name, iconName: $iconName, color: $color, scheduleMask: $scheduleMask, reminderMinutes: $reminderMinutes, isArchived: $isArchived, showValidation: $showValidation, errorMessage: $errorMessage)';
 }
 
 
@@ -262,7 +266,7 @@ abstract mixin class _$HabitFormStateCopyWith<$Res> implements $HabitFormStateCo
   factory _$HabitFormStateCopyWith(_HabitFormState value, $Res Function(_HabitFormState) _then) = __$HabitFormStateCopyWithImpl;
 @override @useResult
 $Res call({
- HabitFormStatus status, int? habitId, String name, String iconName, int color, int scheduleMask, bool isArchived, bool showValidation, String? errorMessage
+ HabitFormStatus status, int? habitId, String name, String iconName, int color, int scheduleMask, int? reminderMinutes, bool isArchived, bool showValidation, String? errorMessage
 });
 
 
@@ -279,7 +283,7 @@ class __$HabitFormStateCopyWithImpl<$Res>
 
 /// Create a copy of HabitFormState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? habitId = freezed,Object? name = null,Object? iconName = null,Object? color = null,Object? scheduleMask = null,Object? isArchived = null,Object? showValidation = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? habitId = freezed,Object? name = null,Object? iconName = null,Object? color = null,Object? scheduleMask = null,Object? reminderMinutes = freezed,Object? isArchived = null,Object? showValidation = null,Object? errorMessage = freezed,}) {
   return _then(_HabitFormState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as HabitFormStatus,habitId: freezed == habitId ? _self.habitId : habitId // ignore: cast_nullable_to_non_nullable
@@ -287,7 +291,8 @@ as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_n
 as String,iconName: null == iconName ? _self.iconName : iconName // ignore: cast_nullable_to_non_nullable
 as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as int,scheduleMask: null == scheduleMask ? _self.scheduleMask : scheduleMask // ignore: cast_nullable_to_non_nullable
-as int,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
+as int,reminderMinutes: freezed == reminderMinutes ? _self.reminderMinutes : reminderMinutes // ignore: cast_nullable_to_non_nullable
+as int?,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
 as bool,showValidation: null == showValidation ? _self.showValidation : showValidation // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,

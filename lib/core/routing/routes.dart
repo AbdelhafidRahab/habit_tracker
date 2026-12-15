@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const String today = '/today';
   static const String habits = '/habits';
   static const String insights = '/insights';
+  static const String settings = '/settings';
   static const String newHabit = '/habits/new';
   static const String archivedHabits = '/habits/archived';
   static const String habitDetail = '/habits/:id';

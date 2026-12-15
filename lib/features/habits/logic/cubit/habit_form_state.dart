@@ -40,6 +40,9 @@ abstract class HabitFormState with _$HabitFormState {
     @Default(HabitIcons.defaultName) String iconName,
     @Default(HabitPalette.defaultColor) int color,
     @Default(Schedule.everyDay) int scheduleMask,
+
+    /// Minutes since midnight (`0..1439`), or `null` if reminder is off.
+    int? reminderMinutes,
     @Default(false) bool isArchived,
 
     /// Whether validation errors should be shown (set after a save attempt).
@@ -51,6 +54,8 @@ abstract class HabitFormState with _$HabitFormState {
   static const int maxNameLength = 100;
 
   bool get isEditing => habitId != null;
+
+  bool get hasReminder => reminderMinutes != null;
 
   bool get isBusy =>
       status == HabitFormStatus.loading || status == HabitFormStatus.saving;

@@ -21,15 +21,32 @@ abstract final class AppRadii {
   static const double pill = 999;
 }
 
-/// Central [ThemeData] — Plus Jakarta Sans + Emerald & Ink.
+/// Central [ThemeData] — Plus Jakarta Sans + configurable brand accent in both
+/// light and dark modes.
 abstract final class AppTheme {
-  static ThemeData light() {
-    const colorScheme = ColorScheme(
+  static const int defaultAccent = 0xFF1B7A4E;
+
+  /// Curated app-wide theme accent options.
+  static const List<int> accentChoices = [
+    defaultAccent, // Emerald
+    0xFF0E8A7E, // Teal
+    0xFF2F6FDE, // Blue
+    0xFF5B5BD6, // Indigo
+    0xFF8E4EC6, // Violet
+    0xFFE85D4C, // Coral
+    0xFFD4920A, // Amber
+  ];
+
+  static ThemeData light({int accentArgb = defaultAccent}) {
+    final primary = Color(accentArgb);
+    final primaryTint = primary.withValues(alpha: 0.14);
+
+    final colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.emerald,
+      primary: primary,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.emeraldTint,
-      onPrimaryContainer: AppColors.emeraldDark,
+      primaryContainer: primaryTint,
+      onPrimaryContainer: AppColors.ink,
       secondary: AppColors.coral,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.coralTint,
@@ -46,73 +63,132 @@ abstract final class AppTheme {
       surfaceTint: Colors.transparent,
     );
 
+    return _buildTheme(
+      colorScheme: colorScheme,
+      scaffoldBackground: AppColors.background,
+      mutedText: AppColors.textMuted,
+      snackBackground: AppColors.ink,
+      snackForeground: Colors.white,
+    );
+  }
+
+  static ThemeData dark({int accentArgb = defaultAccent}) {
+    final baseAccent = Color(accentArgb);
+    // Lighten the accent slightly on dark surfaces so contrast stays crisp.
+    final hsl = HSLColor.fromColor(baseAccent);
+    final primary = hsl
+        .withLightness((hsl.lightness + 0.14).clamp(0.45, 0.72))
+        .toColor();
+    final primaryTint = primary.withValues(alpha: 0.18);
+
+    final colorScheme = ColorScheme(
+      brightness: Brightness.dark,
+      primary: primary,
+      onPrimary: AppColors.darkBackground,
+      primaryContainer: primaryTint,
+      onPrimaryContainer: AppColors.darkTextPrimary,
+      secondary: AppColors.coral,
+      onSecondary: Colors.white,
+      secondaryContainer: AppColors.coral.withValues(alpha: 0.2),
+      onSecondaryContainer: AppColors.darkTextPrimary,
+      tertiary: AppColors.amber,
+      onTertiary: AppColors.darkBackground,
+      error: const Color(0xFFE57368),
+      onError: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      onSurface: AppColors.darkTextPrimary,
+      onSurfaceVariant: AppColors.darkTextSecondary,
+      outline: AppColors.darkBorder,
+      outlineVariant: AppColors.darkBorderStrong,
+      surfaceTint: Colors.transparent,
+    );
+
+    return _buildTheme(
+      colorScheme: colorScheme,
+      scaffoldBackground: AppColors.darkBackground,
+      mutedText: AppColors.darkTextMuted,
+      snackBackground: AppColors.darkTextPrimary,
+      snackForeground: AppColors.darkBackground,
+    );
+  }
+
+  static ThemeData _buildTheme({
+    required ColorScheme colorScheme,
+    required Color scaffoldBackground,
+    required Color mutedText,
+    required Color snackBackground,
+    required Color snackForeground,
+  }) {
     final textTheme = GoogleFonts.plusJakartaSansTextTheme();
 
     final base = ThemeData(
       useMaterial3: true,
+      brightness: colorScheme.brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: scaffoldBackground,
       textTheme: textTheme.apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
+        bodyColor: colorScheme.onSurface,
+        displayColor: colorScheme.onSurface,
       ),
     );
 
     return base.copyWith(
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
-          color: AppColors.textPrimary,
+          color: colorScheme.onSurface,
           fontWeight: FontWeight.w700,
         ),
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: colorScheme.onSurface),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: colorScheme.outline),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
+      dividerTheme: DividerThemeData(
+        color: colorScheme.outline,
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.borderStrong),
+          borderSide: BorderSide(color: colorScheme.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.borderStrong),
+          borderSide: BorderSide(color: colorScheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.emerald, width: 1.5),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
         ),
-        labelStyle: textTheme.labelLarge,
-        hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
+        labelStyle: textTheme.labelLarge?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: mutedText),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.emerald,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           minimumSize: const Size.fromHeight(52),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           shape: RoundedRectangleBorder(
@@ -121,46 +197,49 @@ abstract final class AppTheme {
           textStyle: textTheme.labelLarge?.copyWith(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: colorScheme.onPrimary,
           ),
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.emerald,
-        foregroundColor: Colors.white,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
         elevation: 2,
-        shape: CircleBorder(),
+        shape: const CircleBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.emeraldTint,
+        backgroundColor: colorScheme.surface,
+        indicatorColor: colorScheme.primaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
-            color: selected ? AppColors.emerald : AppColors.textMuted,
+            color: selected ? colorScheme.primary : mutedText,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? AppColors.emerald : AppColors.textMuted,
+            color: selected ? colorScheme.primary : mutedText,
             size: 24,
           );
         }),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.ink,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
+        backgroundColor: snackBackground,
+        contentTextStyle:
+            textTheme.bodyMedium?.copyWith(color: snackForeground),
+        actionTextColor: colorScheme.primary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadii.lg),
           ),

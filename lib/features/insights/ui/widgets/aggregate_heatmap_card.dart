@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 
@@ -18,27 +18,45 @@ class AggregateHeatmapCard extends StatelessWidget {
 
   static const double _dayLabelWidth = 28;
   static const double _cellGap = 4;
-  static const List<String> _rowLabels = ['M', '', 'W', '', 'F', '', 'S'];
 
-  static Color _colorForLevel(int level) => switch (level) {
-        0 => AppColors.background,
-        1 => AppColors.emerald.withValues(alpha: 0.22),
-        2 => AppColors.emerald.withValues(alpha: 0.45),
-        3 => AppColors.emerald.withValues(alpha: 0.72),
-        _ => AppColors.emerald,
+  static Color _colorForLevel(
+    int level, {
+    required Color primary,
+    required Color emptyFill,
+  }) =>
+      switch (level) {
+        0 => emptyFill,
+        1 => primary.withValues(alpha: 0.24),
+        2 => primary.withValues(alpha: 0.48),
+        3 => primary.withValues(alpha: 0.74),
+        _ => primary,
       };
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final emptyFill = theme.scaffoldBackgroundColor;
+    final primary = colorScheme.primary;
     final monthLabels = _computeMonthLabels(weeks);
+    final firstWeekday =
+        weeks.isNotEmpty && weeks.first.isNotEmpty
+            ? weeks.first.first.date.weekday
+            : DateTime.monday;
+    final rowLabels = [
+      for (var i = 0; i < 7; i++)
+        i.isEven
+            ? WeekdayOrder.initial(WeekdayOrder.ordered(firstWeekday)[i])
+            : '',
+    ];
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +74,7 @@ class AggregateHeatmapCard extends StatelessWidget {
               Text(
                 'Less',
                 style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textMuted,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 4),
@@ -66,12 +84,20 @@ class AggregateHeatmapCard extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: _colorForLevel(level),
+                    color: _colorForLevel(
+                      level,
+                      primary: primary,
+                      emptyFill: emptyFill,
+                    ),
                     borderRadius: BorderRadius.circular(2.5),
                     border: Border.all(
                       color: level == 0
-                          ? AppColors.border
-                          : _colorForLevel(level),
+                          ? colorScheme.outline
+                          : _colorForLevel(
+                              level,
+                              primary: primary,
+                              emptyFill: emptyFill,
+                            ),
                     ),
                   ),
                 ),
@@ -80,7 +106,7 @@ class AggregateHeatmapCard extends StatelessWidget {
               Text(
                 'More',
                 style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textMuted,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -110,7 +136,7 @@ class AggregateHeatmapCard extends StatelessWidget {
                             softWrap: false,
                             overflow: TextOverflow.visible,
                             style: textTheme.labelSmall?.copyWith(
-                              color: AppColors.textMuted,
+                              color: colorScheme.onSurfaceVariant,
                               fontSize: 10,
                             ),
                           ),
@@ -134,9 +160,9 @@ class AggregateHeatmapCard extends StatelessWidget {
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    _rowLabels[row],
+                                    rowLabels[row],
                                     style: textTheme.labelSmall?.copyWith(
-                                      color: AppColors.textMuted,
+                                      color: colorScheme.onSurfaceVariant,
                                       fontSize: 10,
                                     ),
                                   ),
@@ -207,13 +233,19 @@ class _AggregateCellBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final level = cell.intensityLevel;
     final fill = cell.isFuture
         ? Colors.transparent
-        : AggregateHeatmapCard._colorForLevel(level);
+        : AggregateHeatmapCard._colorForLevel(
+            level,
+            primary: colorScheme.primary,
+            emptyFill: theme.scaffoldBackgroundColor,
+          );
     final border = cell.isFuture
-        ? AppColors.border.withValues(alpha: 0.45)
-        : (level == 0 ? AppColors.border : fill);
+        ? colorScheme.outline.withValues(alpha: 0.45)
+        : (level == 0 ? colorScheme.outline : fill);
 
     final box = Container(
       width: size,
@@ -222,7 +254,7 @@ class _AggregateCellBox extends StatelessWidget {
         color: fill,
         borderRadius: BorderRadius.circular(4),
         border: Border.all(
-          color: cell.isToday ? AppColors.ink : border,
+          color: cell.isToday ? colorScheme.onSurface : border,
           width: cell.isToday ? 1.6 : 1,
         ),
       ),

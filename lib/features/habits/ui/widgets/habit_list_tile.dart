@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
-import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
@@ -22,8 +22,8 @@ class HabitMenuAction {
   final bool isDestructive;
 }
 
-/// Card row summarizing a habit (icon, name, schedule, optional streak) with
-/// an overflow menu.
+/// Card row summarizing a habit (icon, name, schedule, optional reminder &
+/// streak) with an overflow menu.
 class HabitListTile extends StatelessWidget {
   const HabitListTile({
     super.key,
@@ -40,7 +40,13 @@ class HabitListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final reminder = habit.reminderMinutes;
+    final subtitle = reminder != null
+        ? '${Schedule.label(habit.scheduleMask)} · ${ReminderTime.format(reminder)}'
+        : Schedule.label(habit.scheduleMask);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -71,9 +77,9 @@ class HabitListTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      Schedule.label(habit.scheduleMask),
+                      subtitle,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -94,12 +100,13 @@ class HabitListTile extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
                           action.icon,
-                          color: action.isDestructive ? AppColors.error : null,
+                          color:
+                              action.isDestructive ? colorScheme.error : null,
                         ),
                         title: Text(
                           action.label,
                           style: action.isDestructive
-                              ? const TextStyle(color: AppColors.error)
+                              ? TextStyle(color: colorScheme.error)
                               : null,
                         ),
                       ),

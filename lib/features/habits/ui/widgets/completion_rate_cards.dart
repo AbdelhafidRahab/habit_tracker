@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 
@@ -11,23 +10,25 @@ class CompletionRateCards extends StatelessWidget {
     required this.last7Days,
     required this.last30Days,
     required this.last90Days,
-    this.accentColor = AppColors.emerald,
+    this.accentColor,
   });
 
   final CompletionWindow last7Days;
   final CompletionWindow last30Days;
   final CompletionWindow last90Days;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedAccent = accentColor ?? Theme.of(context).colorScheme.primary;
+
     return Row(
       children: [
         Expanded(
           child: _RateCard(
             label: '7 days',
             window: last7Days,
-            accentColor: accentColor,
+            accentColor: resolvedAccent,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -35,7 +36,7 @@ class CompletionRateCards extends StatelessWidget {
           child: _RateCard(
             label: '30 days',
             window: last30Days,
-            accentColor: accentColor,
+            accentColor: resolvedAccent,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -43,7 +44,7 @@ class CompletionRateCards extends StatelessWidget {
           child: _RateCard(
             label: '90 days',
             window: last90Days,
-            accentColor: accentColor,
+            accentColor: resolvedAccent,
           ),
         ),
       ],
@@ -64,15 +65,17 @@ class _RateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
     final hasScheduled = window.scheduled > 0;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +83,7 @@ class _RateCard extends StatelessWidget {
           Text(
             label,
             style: textTheme.labelMedium?.copyWith(
-              color: AppColors.textSecondary,
+              color: colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -89,7 +92,7 @@ class _RateCard extends StatelessWidget {
             hasScheduled ? '${window.percentage}%' : '—',
             style: textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),
@@ -98,7 +101,7 @@ class _RateCard extends StatelessWidget {
                 ? '${window.completed} of ${window.scheduled}'
                 : 'None scheduled',
             style: textTheme.bodySmall?.copyWith(
-              color: AppColors.textMuted,
+              color: colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -107,7 +110,7 @@ class _RateCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: window.rate,
               minHeight: 6,
-              backgroundColor: accentColor.withValues(alpha: 0.14),
+              backgroundColor: accentColor.withValues(alpha: 0.16),
               valueColor: AlwaysStoppedAnimation<Color>(accentColor),
             ),
           ),

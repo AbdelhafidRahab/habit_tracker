@@ -20,9 +20,14 @@ class StreakBadge extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final active = streak > 0;
-    final foreground = active ? AppColors.coral : AppColors.textMuted;
-    final background = active ? AppColors.coralTint : AppColors.background;
+    final foreground =
+        active ? AppColors.coral : theme.colorScheme.onSurfaceVariant;
+    final background = active
+        ? (isDark ? AppColors.coral.withValues(alpha: 0.18) : AppColors.coralTint)
+        : theme.scaffoldBackgroundColor;
     final semanticLabel =
         streak == 1 ? '1 completion streak' : '$streak completion streak';
 
@@ -49,10 +54,10 @@ class StreakBadge extends StatelessWidget {
             const SizedBox(width: 3),
             Text(
               '$streak',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),

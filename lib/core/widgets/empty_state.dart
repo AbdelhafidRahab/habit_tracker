@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 
 /// Centered illustration-style placeholder for empty, error, and
@@ -23,7 +22,9 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Center(
       child: SingleChildScrollView(
@@ -37,10 +38,10 @@ class EmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldTint,
+                  color: colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(AppRadii.lg),
                 ),
-                child: Icon(icon, size: 36, color: AppColors.emerald),
+                child: Icon(icon, size: 36, color: colorScheme.primary),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
@@ -55,7 +56,7 @@ class EmptyState extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: colorScheme.onSurfaceVariant,
                   height: 1.45,
                 ),
               ),

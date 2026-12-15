@@ -66,6 +66,17 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0x7F),
   );
+  static const VerificationMeta _reminderMinutesMeta = const VerificationMeta(
+    'reminderMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinutes = GeneratedColumn<int>(
+    'reminder_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _archivedAtMeta = const VerificationMeta(
     'archivedAt',
   );
@@ -96,6 +107,7 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     icon,
     color,
     scheduleMask,
+    reminderMinutes,
     archivedAt,
     createdAt,
   ];
@@ -143,6 +155,15 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         ),
       );
     }
+    if (data.containsKey('reminder_minutes')) {
+      context.handle(
+        _reminderMinutesMeta,
+        reminderMinutes.isAcceptableOrUnknown(
+          data['reminder_minutes']!,
+          _reminderMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('archived_at')) {
       context.handle(
         _archivedAtMeta,
@@ -184,6 +205,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.int,
         data['${effectivePrefix}schedule_mask'],
       )!,
+      reminderMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes'],
+      ),
       archivedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
@@ -215,6 +240,10 @@ class Habit extends DataClass implements Insertable<Habit> {
   /// A value of `0x7F` (127) means every day.
   final int scheduleMask;
 
+  /// Optional local reminder time stored as minutes since midnight (`0..1439`).
+  /// `null` means no per-habit reminder is configured.
+  final int? reminderMinutes;
+
   /// Non-null when the habit has been archived (soft-deleted).
   final DateTime? archivedAt;
   final DateTime createdAt;
@@ -224,6 +253,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.icon,
     required this.color,
     required this.scheduleMask,
+    this.reminderMinutes,
     this.archivedAt,
     required this.createdAt,
   });
@@ -235,6 +265,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<int>(color);
     map['schedule_mask'] = Variable<int>(scheduleMask);
+    if (!nullToAbsent || reminderMinutes != null) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes);
+    }
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
@@ -249,6 +282,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       icon: Value(icon),
       color: Value(color),
       scheduleMask: Value(scheduleMask),
+      reminderMinutes: reminderMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderMinutes),
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
@@ -267,6 +303,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
       scheduleMask: serializer.fromJson<int>(json['scheduleMask']),
+      reminderMinutes: serializer.fromJson<int?>(json['reminderMinutes']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -280,6 +317,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
       'scheduleMask': serializer.toJson<int>(scheduleMask),
+      'reminderMinutes': serializer.toJson<int?>(reminderMinutes),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -291,6 +329,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     String? icon,
     int? color,
     int? scheduleMask,
+    Value<int?> reminderMinutes = const Value.absent(),
     Value<DateTime?> archivedAt = const Value.absent(),
     DateTime? createdAt,
   }) => Habit(
@@ -299,6 +338,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     icon: icon ?? this.icon,
     color: color ?? this.color,
     scheduleMask: scheduleMask ?? this.scheduleMask,
+    reminderMinutes: reminderMinutes.present
+        ? reminderMinutes.value
+        : this.reminderMinutes,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -311,6 +353,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       scheduleMask: data.scheduleMask.present
           ? data.scheduleMask.value
           : this.scheduleMask,
+      reminderMinutes: data.reminderMinutes.present
+          ? data.reminderMinutes.value
+          : this.reminderMinutes,
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
@@ -326,6 +371,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('scheduleMask: $scheduleMask, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -333,8 +379,16 @@ class Habit extends DataClass implements Insertable<Habit> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, icon, color, scheduleMask, archivedAt, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    icon,
+    color,
+    scheduleMask,
+    reminderMinutes,
+    archivedAt,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -344,6 +398,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.icon == this.icon &&
           other.color == this.color &&
           other.scheduleMask == this.scheduleMask &&
+          other.reminderMinutes == this.reminderMinutes &&
           other.archivedAt == this.archivedAt &&
           other.createdAt == this.createdAt);
 }
@@ -354,6 +409,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<String> icon;
   final Value<int> color;
   final Value<int> scheduleMask;
+  final Value<int?> reminderMinutes;
   final Value<DateTime?> archivedAt;
   final Value<DateTime> createdAt;
   const HabitsCompanion({
@@ -362,6 +418,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.scheduleMask = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -371,6 +428,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.scheduleMask = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name);
@@ -380,6 +438,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<String>? icon,
     Expression<int>? color,
     Expression<int>? scheduleMask,
+    Expression<int>? reminderMinutes,
     Expression<DateTime>? archivedAt,
     Expression<DateTime>? createdAt,
   }) {
@@ -389,6 +448,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (scheduleMask != null) 'schedule_mask': scheduleMask,
+      if (reminderMinutes != null) 'reminder_minutes': reminderMinutes,
       if (archivedAt != null) 'archived_at': archivedAt,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -400,6 +460,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<String>? icon,
     Value<int>? color,
     Value<int>? scheduleMask,
+    Value<int?>? reminderMinutes,
     Value<DateTime?>? archivedAt,
     Value<DateTime>? createdAt,
   }) {
@@ -409,6 +470,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       icon: icon ?? this.icon,
       color: color ?? this.color,
       scheduleMask: scheduleMask ?? this.scheduleMask,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       archivedAt: archivedAt ?? this.archivedAt,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -432,6 +494,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (scheduleMask.present) {
       map['schedule_mask'] = Variable<int>(scheduleMask.value);
     }
+    if (reminderMinutes.present) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes.value);
+    }
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
@@ -449,6 +514,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('scheduleMask: $scheduleMask, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1002,6 +1068,7 @@ typedef $$HabitsTableCreateCompanionBuilder =
       Value<String> icon,
       Value<int> color,
       Value<int> scheduleMask,
+      Value<int?> reminderMinutes,
       Value<DateTime?> archivedAt,
       Value<DateTime> createdAt,
     });
@@ -1012,6 +1079,7 @@ typedef $$HabitsTableUpdateCompanionBuilder =
       Value<String> icon,
       Value<int> color,
       Value<int> scheduleMask,
+      Value<int?> reminderMinutes,
       Value<DateTime?> archivedAt,
       Value<DateTime> createdAt,
     });
@@ -1070,6 +1138,11 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<int> get scheduleMask => $composableBuilder(
     column: $table.scheduleMask,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1143,6 +1216,11 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnOrderings(column),
@@ -1177,6 +1255,11 @@ class $$HabitsTableAnnotationComposer
 
   GeneratedColumn<int> get scheduleMask => $composableBuilder(
     column: $table.scheduleMask,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
     builder: (column) => column,
   );
 
@@ -1247,6 +1330,7 @@ class $$HabitsTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> scheduleMask = const Value.absent(),
+                Value<int?> reminderMinutes = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => HabitsCompanion(
@@ -1255,6 +1339,7 @@ class $$HabitsTableTableManager
                 icon: icon,
                 color: color,
                 scheduleMask: scheduleMask,
+                reminderMinutes: reminderMinutes,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
               ),
@@ -1265,6 +1350,7 @@ class $$HabitsTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> scheduleMask = const Value.absent(),
+                Value<int?> reminderMinutes = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => HabitsCompanion.insert(
@@ -1273,6 +1359,7 @@ class $$HabitsTableTableManager
                 icon: icon,
                 color: color,
                 scheduleMask: scheduleMask,
+                reminderMinutes: reminderMinutes,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
               ),

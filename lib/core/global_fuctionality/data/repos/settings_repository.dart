@@ -17,6 +17,19 @@ class SettingsRepository {
     return row?.value;
   }
 
+  /// Reads every persisted setting as a key-value map.
+  Future<Map<String, String>> getAll() async {
+    final rows = await _db.select(_db.appSettings).get();
+    return {for (final row in rows) row.key: row.value};
+  }
+
+  /// Watches all settings reactively as a key-value map.
+  Stream<Map<String, String>> watchAll() {
+    return _db.select(_db.appSettings).watch().map(
+          (rows) => {for (final row in rows) row.key: row.value},
+        );
+  }
+
   /// Writes a setting. Performs an upsert — inserts the key if it does not
   /// exist, or updates the value if it does.
   Future<void> set(String key, String value) {

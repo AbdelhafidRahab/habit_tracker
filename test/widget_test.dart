@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
 import 'package:habit_tracker/core/di/dependency_injection.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/repos/settings_repository.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/my_app.dart';
 
@@ -132,6 +134,56 @@ void main() {
     expect(find.text('Activity · Last 12 weeks'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Habits breakdown'), 200);
     expect(find.text('Habits breakdown'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('updates theme mode, first weekday, and reminder on Settings tab',
+      (WidgetTester tester) async {
+    await setupDependencyInjection(
+      database: db,
+      initialLocation: AppRoutes.today,
+    );
+
+    await tester.pumpWidget(const MyApp());
+    await pumpFrames(tester);
+
+    // Navigate to the 4th bottom-bar tab: Settings.
+    await tester.tap(find.text('Settings'));
+    await pumpFrames(tester);
+
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('First day of the week'), findsOneWidget);
+
+    // Switch theme to Dark and verify live theme change + persistence.
+    await tester.tap(find.text('Dark'));
+    await pumpFrames(tester);
+
+    final materialApp =
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.themeMode, ThemeMode.dark);
+    expect(
+      await getIt<SettingsRepository>().get(SettingKeys.themeMode),
+      'dark',
+    );
+
+    // Switch first day of week to Sunday.
+    await tester.tap(find.text('Sunday'));
+    await pumpFrames(tester);
+    expect(
+      await getIt<SettingsRepository>().get(SettingKeys.firstDayOfWeek),
+      '${DateTime.sunday}',
+    );
+
+    // Scroll to backup & reminder controls and verify they render.
+    await tester.scrollUntilVisible(
+      find.text('Export backup (JSON)'),
+      200,
+    );
+    expect(find.text('Daily check-in reminder'), findsOneWidget);
+    expect(find.text('Export backup (JSON)'), findsOneWidget);
+    expect(find.text('Import backup (JSON)'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 50));

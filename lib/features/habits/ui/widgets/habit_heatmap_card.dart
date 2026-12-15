@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 
-/// 12-week calendar heatmap (Monday → Sunday rows) for a single habit.
+/// 12-week calendar heatmap for a single habit, ordered from the week's first
+/// weekday row.
 class HabitHeatmapCard extends StatelessWidget {
   const HabitHeatmapCard({
     super.key,
@@ -20,19 +21,26 @@ class HabitHeatmapCard extends StatelessWidget {
 
   static const double _dayLabelWidth = 28;
   static const double _cellGap = 4;
-  static const List<String> _rowLabels = ['M', '', 'W', '', 'F', '', 'S'];
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final restFill = theme.scaffoldBackgroundColor;
     final monthLabels = _computeMonthLabels(weeks);
+    final firstWeekday =
+        weeks.isNotEmpty && weeks.first.isNotEmpty
+            ? weeks.first.first.date.weekday
+            : DateTime.monday;
+    final rowLabels = _rowLabelsFor(firstWeekday);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,14 +62,14 @@ class HabitHeatmapCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               _LegendItem(
-                color: accentColor.withValues(alpha: 0.12),
-                borderColor: accentColor.withValues(alpha: 0.4),
+                color: accentColor.withValues(alpha: 0.14),
+                borderColor: accentColor.withValues(alpha: 0.45),
                 label: 'Missed',
               ),
               const SizedBox(width: AppSpacing.sm),
-              const _LegendItem(
-                color: AppColors.background,
-                borderColor: AppColors.border,
+              _LegendItem(
+                color: restFill,
+                borderColor: colorScheme.outline,
                 label: 'Rest',
               ),
             ],
@@ -91,7 +99,7 @@ class HabitHeatmapCard extends StatelessWidget {
                             softWrap: false,
                             overflow: TextOverflow.visible,
                             style: textTheme.labelSmall?.copyWith(
-                              color: AppColors.textMuted,
+                              color: colorScheme.onSurfaceVariant,
                               fontSize: 10,
                             ),
                           ),
@@ -115,9 +123,9 @@ class HabitHeatmapCard extends StatelessWidget {
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    _rowLabels[row],
+                                    rowLabels[row],
                                     style: textTheme.labelSmall?.copyWith(
-                                      color: AppColors.textMuted,
+                                      color: colorScheme.onSurfaceVariant,
                                       fontSize: 10,
                                     ),
                                   ),
@@ -154,8 +162,14 @@ class HabitHeatmapCard extends StatelessWidget {
     );
   }
 
-  /// Places short month labels on the column where a new month first appears,
-  /// skipping a label if the immediately preceding column already has one.
+  static List<String> _rowLabelsFor(int firstDayOfWeek) {
+    final ordered = WeekdayOrder.ordered(firstDayOfWeek);
+    return [
+      for (var i = 0; i < 7; i++)
+        i.isEven ? WeekdayOrder.initial(ordered[i]) : '',
+    ];
+  }
+
   static List<String?> _computeMonthLabels(
     List<List<HabitHeatmapCell>> weeks,
   ) {
@@ -167,7 +181,6 @@ class HabitHeatmapCard extends StatelessWidget {
     for (var col = 0; col < weeks.length; col++) {
       final firstDay = weeks[col].first.date;
       final lastDay = weeks[col].last.date;
-      // Prefer the month of the 1st of a month if it falls inside this week.
       final anchor = firstDay.month != lastDay.month ? lastDay : firstDay;
       if (lastMonth != anchor.month) {
         lastMonth = anchor.month;
@@ -194,19 +207,22 @@ class _HabitHeatmapCellBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     final (fill, border) = switch (cell.state) {
       HeatmapCellState.completed => (accentColor, accentColor),
       HeatmapCellState.missed => (
-          accentColor.withValues(alpha: 0.12),
-          accentColor.withValues(alpha: 0.4),
+          accentColor.withValues(alpha: 0.14),
+          accentColor.withValues(alpha: 0.45),
         ),
       HeatmapCellState.unscheduled || HeatmapCellState.beforeCreation => (
-          AppColors.background,
-          AppColors.border,
+          theme.scaffoldBackgroundColor,
+          colorScheme.outline,
         ),
       HeatmapCellState.future => (
           Colors.transparent,
-          AppColors.border.withValues(alpha: 0.45),
+          colorScheme.outline.withValues(alpha: 0.45),
         ),
     };
 
@@ -217,7 +233,7 @@ class _HabitHeatmapCellBox extends StatelessWidget {
         color: fill,
         borderRadius: BorderRadius.circular(4),
         border: Border.all(
-          color: cell.isToday ? AppColors.ink : border,
+          color: cell.isToday ? colorScheme.onSurface : border,
           width: cell.isToday ? 1.6 : 1,
         ),
       ),
@@ -256,6 +272,7 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -271,9 +288,9 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );

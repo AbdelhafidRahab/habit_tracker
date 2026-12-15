@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/icons/habit_icons.dart';
+import 'package:habit_tracker/core/reminders/reminder_scheduler.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
@@ -9,12 +11,17 @@ import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
 part 'habit_form_state.dart';
 part 'habit_form_cubit.freezed.dart';
 
-/// Drives the create / edit habit form, including validation and the
-/// archive, restore, and delete actions available while editing.
+/// Drives the create / edit habit form, including validation, optional
+/// per-habit reminder configuration, and the archive, restore, and delete
+/// actions available while editing.
 class HabitFormCubit extends Cubit<HabitFormState> {
-  HabitFormCubit(this._repository) : super(const HabitFormState());
+  HabitFormCubit(
+    this._repository, {
+    this._reminderScheduler = const NoopReminderScheduler(),
+  }) : super(const HabitFormState());
 
   final HabitRepository _repository;
+  final ReminderScheduler _reminderScheduler;
 
   /// Prepares the form. Pass a [habitId] to edit an existing habit, or omit
   /// it to create a new one.
@@ -39,6 +46,7 @@ class HabitFormCubit extends Cubit<HabitFormState> {
           iconName: habit.icon,
           color: habit.color,
           scheduleMask: habit.scheduleMask,
+          reminderMinutes: habit.reminderMinutes,
           isArchived: habit.archivedAt != null,
         ),
       );
@@ -62,6 +70,32 @@ class HabitFormCubit extends Cubit<HabitFormState> {
   void dayToggled(int weekday) =>
       scheduleChanged(state.scheduleMask ^ Schedule.fromDays([weekday]));
 
+  /// Toggles the optional per-habit reminder, requesting OS permission when
+  /// enabling. Returns `false` if notification permission was denied.
+  Future<bool> setReminderEnabled(bool enabled) async {
+    if (!enabled) {
+      emit(state.copyWith(reminderMinutes: null));
+      return true;
+    }
+
+    final granted = await _reminderScheduler.requestPermission();
+    if (!granted) return false;
+    if (!isClosed) {
+      emit(
+        state.copyWith(
+          reminderMinutes: state.reminderMinutes ?? 9 * 60,
+        ),
+      );
+    }
+    return true;
+  }
+
+  /// Updates the reminder time (`0..1439` minutes since midnight).
+  void reminderTimeChanged(int minutes) {
+    if (!ReminderTime.isValid(minutes)) return;
+    emit(state.copyWith(reminderMinutes: minutes));
+  }
+
   /// Validates and persists the form. Invalid input only reveals errors.
   Future<void> save() async {
     if (state.isBusy) return;
@@ -81,6 +115,7 @@ class HabitFormCubit extends Cubit<HabitFormState> {
           icon: state.iconName,
           color: state.color,
           scheduleMask: state.scheduleMask,
+          reminderMinutes: state.reminderMinutes,
         );
       } else {
         await _repository.updateHabitDetails(
@@ -89,6 +124,7 @@ class HabitFormCubit extends Cubit<HabitFormState> {
           icon: state.iconName,
           color: state.color,
           scheduleMask: state.scheduleMask,
+          reminderMinutes: state.reminderMinutes,
         );
       }
       if (!isClosed) emit(state.copyWith(status: HabitFormStatus.saved));

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
@@ -29,7 +28,9 @@ class TodayHabitTile extends StatelessWidget {
     final habit = item.habit;
     final completed = item.isCompleted;
     final accent = HabitPalette.toColor(habit.color);
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Semantics(
       label: habit.name,
@@ -37,15 +38,13 @@ class TodayHabitTile extends StatelessWidget {
       button: true,
       child: Card(
         clipBehavior: Clip.antiAlias,
-        color: completed
-            ? AppColors.surface.withValues(alpha: 0.92)
-            : AppColors.surface,
+        color: colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
           side: BorderSide(
             color: completed
-                ? accent.withValues(alpha: 0.45)
-                : AppColors.border,
+                ? accent.withValues(alpha: 0.5)
+                : colorScheme.outline,
           ),
         ),
         child: InkWell(
@@ -68,11 +67,11 @@ class TodayHabitTile extends StatelessWidget {
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: completed
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.onSurface,
                           decoration:
                               completed ? TextDecoration.lineThrough : null,
-                          decorationColor: AppColors.textMuted,
+                          decorationColor: colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -83,7 +82,7 @@ class TodayHabitTile extends StatelessWidget {
                         style: textTheme.bodyMedium?.copyWith(
                           color: completed
                               ? accent
-                              : AppColors.textSecondary,
+                              : colorScheme.onSurfaceVariant,
                           fontWeight:
                               completed ? FontWeight.w600 : FontWeight.w400,
                         ),
@@ -117,6 +116,8 @@ class _CheckIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final outlineVariant = Theme.of(context).colorScheme.outlineVariant;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
@@ -126,7 +127,7 @@ class _CheckIndicator extends StatelessWidget {
         shape: BoxShape.circle,
         color: completed ? accent : Colors.transparent,
         border: Border.all(
-          color: completed ? accent : AppColors.borderStrong,
+          color: completed ? accent : outlineVariant,
           width: 2,
         ),
       ),
