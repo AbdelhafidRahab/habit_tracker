@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
@@ -77,6 +78,7 @@ class _DetailOverflowMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArchived = habit.archivedAt != null;
+    final errorColor = Theme.of(context).colorScheme.error;
 
     return PopupMenuButton<_DetailAction>(
       tooltip: 'More actions',
@@ -154,12 +156,12 @@ class _DetailOverflowMenu extends StatelessWidget {
               title: Text('Archive'),
             ),
           ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _DetailAction.delete,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.delete_forever_rounded, color: AppColors.error),
-            title: Text('Delete', style: TextStyle(color: AppColors.error)),
+            leading: Icon(Icons.delete_forever_rounded, color: errorColor),
+            title: Text('Delete', style: TextStyle(color: errorColor)),
           ),
         ),
       ],
@@ -179,7 +181,10 @@ class _HabitDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = HabitPalette.toColor(habit.color);
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final isArchived = habit.archivedAt != null;
 
     return Align(
@@ -193,7 +198,9 @@ class _HabitDetailBody extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.amberTint,
+                  color: isDark
+                      ? AppColors.amber.withValues(alpha: 0.18)
+                      : AppColors.amberTint,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
                 child: Row(
@@ -225,7 +232,9 @@ class _HabitDetailBody extends StatelessWidget {
                   child: _MetricTile(
                     icon: Icons.local_fire_department_rounded,
                     iconColor: AppColors.coral,
-                    iconBackground: AppColors.coralTint,
+                    iconBackground: isDark
+                        ? AppColors.coral.withValues(alpha: 0.18)
+                        : AppColors.coralTint,
                     label: 'Current streak',
                     value: '${stats.streaks.current}',
                   ),
@@ -235,7 +244,9 @@ class _HabitDetailBody extends StatelessWidget {
                   child: _MetricTile(
                     icon: Icons.emoji_events_rounded,
                     iconColor: AppColors.amber,
-                    iconBackground: AppColors.amberTint,
+                    iconBackground: isDark
+                        ? AppColors.amber.withValues(alpha: 0.18)
+                        : AppColors.amberTint,
                     label: 'Longest streak',
                     value: '${stats.streaks.longest}',
                   ),
@@ -244,8 +255,8 @@ class _HabitDetailBody extends StatelessWidget {
                 Expanded(
                   child: _MetricTile(
                     icon: Icons.task_alt_rounded,
-                    iconColor: AppColors.emerald,
-                    iconBackground: AppColors.emeraldTint,
+                    iconColor: colorScheme.primary,
+                    iconBackground: colorScheme.primaryContainer,
                     label: 'Total done',
                     value: '${stats.totalCompletions}',
                   ),
@@ -294,16 +305,23 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
     final showTodayToggle =
         !isArchived && (stats.scheduledToday || stats.completedToday);
+    final reminder = habit.reminderMinutes;
+    final subtitle = reminder != null
+        ? '${Schedule.label(habit.scheduleMask)} · '
+            '${ReminderTime.format(reminder)}'
+        : Schedule.label(habit.scheduleMask);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -325,9 +343,9 @@ class _HeaderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  Schedule.label(habit.scheduleMask),
+                  subtitle,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -374,14 +392,16 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,14 +420,14 @@ class _MetricTile extends StatelessWidget {
             value,
             style: textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
             style: textTheme.labelSmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),

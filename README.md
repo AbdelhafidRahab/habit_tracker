@@ -12,7 +12,9 @@ Habit Tracker is a cross-platform Flutter application for **mobile** (Android, i
 - **Flexible Scheduling** — Create, edit, and archive habits with daily or custom weekly day-of-week schedules.
 - **Streaks & History** — Current and longest streak tracking alongside a 12-week calendar heatmap.
 - **Insights** — Completion rates over 7, 30, and 90 days.
-- **Local Reminders** — On-device notification reminders without external push servers.
+- **Local Reminders** — Global daily check-in reminders and per-habit scheduled weekday notifications without external push servers.
+- **Appearance & Calendar Preferences** — Light, dark, and system themes, customizable brand accent colors, and configurable first day of the week (Monday, Sunday, or Saturday).
+- **Portable JSON Backup** — Export and import all habits, streaks, and settings offline with merge or full-restore modes.
 - **100% Offline** — All core features work in airplane mode by design.
 
 ---
@@ -51,6 +53,8 @@ UI widgets never access SQLite or network clients directly; repositories own all
 | **get_it** | Lightweight service locator for wiring repositories, database instances, and routing at startup. |
 | **go_router** | Declarative, typed route definitions via `AppRoutes`. |
 | **freezed** | Immutable state and result unions with exhaustive pattern matching. |
+| **flutter_local_notifications** | On-device daily and weekday-scheduled reminders across mobile and desktop without remote push infrastructure. |
+| **file_selector / share_plus** | Native OS file dialogs and share sheets for portable JSON backup export and import. |
 | **Dio (optional)** | Isolated in `core/networking/` for optional future sync; not registered in DI for offline operation. |
 
 ---
@@ -64,21 +68,23 @@ habit_tracker/
 │   └── svgs/
 ├── lib/
 │   ├── core/
-│   │   ├── database/             # Drift database & SQLite table definitions
+│   │   ├── database/             # Drift database, schema migrations & tables
 │   │   ├── di/                   # get_it service locator setup
-│   │   ├── global_fuctionality/  # Shared cross-feature logic and data
+│   │   ├── global_fuctionality/  # App-wide preferences model, repo & cubit
 │   │   ├── helpers/              # App constants, regex, extensions
 │   │   ├── icons/                # Full Material icon catalog & search
 │   │   ├── networking/           # Isolated HTTP client & error handling
+│   │   ├── reminders/            # Local notification scheduling & timezone sync
 │   │   ├── routing/              # go_router configuration & route constants
-│   │   ├── theming/              # Color tokens, palette, spacing, radii, theme
+│   │   ├── theming/              # Light/dark themes, accents, spacing & radii
 │   │   └── widgets/              # Reusable UI components
 │   ├── features/
 │   │   ├── splash/               # Animated launch screen
-│   │   ├── home/                 # Adaptive navigation shell (bar / rail)
+│   │   ├── home/                 # Adaptive 4-tab navigation shell (bar / rail)
 │   │   ├── today/                # Daily check-in screen & live streak badges
 │   │   ├── habits/               # Habit CRUD, schedules, detail & 12-week heatmap
-│   │   └── insights/             # 7/30/90-day completion rates & activity heatmap
+│   │   ├── insights/             # 7/30/90-day completion rates & activity heatmap
+│   │   └── settings/             # Theme, week start, reminders & JSON backup
 │   ├── main.dart                 # App entry point & DI initialization
 │   └── my_app.dart               # Root MaterialApp.router widget
 ├── tool/

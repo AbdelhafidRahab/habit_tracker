@@ -83,7 +83,10 @@ class _InsightsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Align(
       alignment: Alignment.topCenter,
@@ -98,7 +101,9 @@ class _InsightsBody extends StatelessWidget {
                   child: _HighlightTile(
                     icon: Icons.local_fire_department_rounded,
                     iconColor: AppColors.coral,
-                    iconBackground: AppColors.coralTint,
+                    iconBackground: isDark
+                        ? AppColors.coral.withValues(alpha: 0.18)
+                        : AppColors.coralTint,
                     label: 'Best active streak',
                     value: '${insights.bestActiveStreak}',
                   ),
@@ -107,8 +112,8 @@ class _InsightsBody extends StatelessWidget {
                 Expanded(
                   child: _HighlightTile(
                     icon: Icons.task_alt_rounded,
-                    iconColor: AppColors.emerald,
-                    iconBackground: AppColors.emeraldTint,
+                    iconColor: colorScheme.primary,
+                    iconBackground: colorScheme.primaryContainer,
                     label: 'Total check-ins',
                     value: '${insights.totalCompletions}',
                   ),
@@ -167,14 +172,16 @@ class _HighlightTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -201,7 +208,7 @@ class _HighlightTile extends StatelessWidget {
                 Text(
                   label,
                   style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -221,7 +228,9 @@ class _HabitInsightRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
     final rateLabel = item.last30Days.scheduled > 0
         ? '30d: ${item.last30Days.percentage}%'
         : 'None scheduled';
@@ -255,7 +264,7 @@ class _HabitInsightRow extends StatelessWidget {
                     Text(
                       '$rateLabel · Best streak ${item.streaks.longest}',
                       style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -264,9 +273,9 @@ class _HabitInsightRow extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               StreakBadge(streak: item.streaks.current, showZero: true),
               const SizedBox(width: AppSpacing.xs),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: colorScheme.onSurfaceVariant,
               ),
             ],
           ),

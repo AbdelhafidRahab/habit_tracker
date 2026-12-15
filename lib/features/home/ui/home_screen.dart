@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
-
-/// Adaptive navigation shell hosting the primary destinations (Today, Habits,
-/// and Insights).
+/// Adaptive navigation shell hosting the four primary destinations (Today,
+/// Habits, Insights, and Settings).
 ///
 /// Uses a bottom [NavigationBar] on compact viewports and a leading
 /// [NavigationRail] on wide desktop windows.
@@ -24,6 +22,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final useRail = MediaQuery.sizeOf(context).width >= _railBreakpoint;
 
     if (useRail) {
@@ -34,23 +34,19 @@ class HomeScreen extends StatelessWidget {
               selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: _onDestinationSelected,
               labelType: NavigationRailLabelType.all,
-              backgroundColor: AppColors.surface,
-              indicatorColor: AppColors.emeraldTint,
-              selectedIconTheme: const IconThemeData(color: AppColors.emerald),
-              unselectedIconTheme: const IconThemeData(
-                color: AppColors.textMuted,
+              backgroundColor: colorScheme.surface,
+              indicatorColor: colorScheme.primaryContainer,
+              selectedIconTheme: IconThemeData(color: colorScheme.primary),
+              unselectedIconTheme: IconThemeData(
+                color: colorScheme.onSurfaceVariant,
               ),
-              selectedLabelTextStyle: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(
-                    color: AppColors.emerald,
-                    fontWeight: FontWeight.w700,
-                  ),
-              unselectedLabelTextStyle: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: AppColors.textMuted),
+              selectedLabelTextStyle: theme.textTheme.labelSmall?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedLabelTextStyle: theme.textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
               destinations: const [
                 NavigationRailDestination(
                   icon: Icon(Icons.today_outlined),
@@ -67,6 +63,11 @@ class HomeScreen extends StatelessWidget {
                   selectedIcon: Icon(Icons.insights_rounded),
                   label: Text('Insights'),
                 ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: Text('Settings'),
+                ),
               ],
             ),
             const VerticalDivider(width: 1, thickness: 1),
@@ -79,8 +80,8 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colorScheme.outline)),
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
@@ -100,6 +101,11 @@ class HomeScreen extends StatelessWidget {
               icon: Icon(Icons.insights_outlined),
               selectedIcon: Icon(Icons.insights_rounded),
               label: 'Insights',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings_rounded),
+              label: 'Settings',
             ),
           ],
         ),

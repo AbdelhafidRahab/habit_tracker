@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
+import 'package:habit_tracker/core/global_fuctionality/data/repos/settings_repository.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 import 'package:habit_tracker/features/habits/data/repos/completion_repository.dart';
 import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
@@ -12,26 +14,31 @@ part 'habit_detail_state.dart';
 part 'habit_detail_cubit.freezed.dart';
 
 /// Presents a single habit's streaks, completion rates, and 12-week calendar
-/// heatmap, keeping every metric live as completions or habit details change.
+/// heatmap, keeping every metric live as completions, habit details, or the
+/// user's first-day-of-week preference change.
 class HabitDetailCubit extends Cubit<HabitDetailState> {
   HabitDetailCubit(
     this._habitRepository,
     this._completionRepository, {
+    this._settingsRepository,
     DateTime Function()? clock,
   })  : _clock = clock ?? DateTime.now,
         super(const HabitDetailState.loading());
 
   final HabitRepository _habitRepository;
   final CompletionRepository _completionRepository;
+  final SettingsRepository? _settingsRepository;
   final DateTime Function() _clock;
 
   StreamSubscription<Habit?>? _habitSubscription;
   StreamSubscription<List<Completion>>? _completionsSubscription;
+  StreamSubscription<String?>? _firstDaySubscription;
 
   int? _habitId;
   Habit? _habit;
   bool _hasHabitEmission = false;
   List<Completion>? _completions;
+  int _firstDayOfWeek = DateTime.monday;
 
   /// Starts (or restarts) watching [habitId] and its completion history.
   void watchHabit(int habitId) {
@@ -42,6 +49,7 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
 
     _habitSubscription?.cancel();
     _completionsSubscription?.cancel();
+    _firstDaySubscription?.cancel();
 
     _habitSubscription = _habitRepository.watchHabitById(habitId).listen(
       (habit) {
@@ -60,6 +68,22 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
       },
       onError: _onStreamError,
     );
+
+    final settingsRepo = _settingsRepository;
+    if (settingsRepo != null) {
+      _firstDaySubscription =
+          settingsRepo.watch(SettingKeys.firstDayOfWeek).listen(
+        (raw) {
+          final parsed = int.tryParse(raw ?? '');
+          _firstDayOfWeek = parsed != null &&
+                  WeekdayOrder.supportedFirstDays.contains(parsed)
+              ? parsed
+              : DateTime.monday;
+          _emitIfReady();
+        },
+        onError: _onStreamError,
+      );
+    }
   }
 
   /// Toggles today's completion for the watched habit.
@@ -112,6 +136,7 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
       habit: habit,
       completions: completions,
       today: _today(),
+      firstDayOfWeek: _firstDayOfWeek,
     );
     emit(HabitDetailState.loaded(habit: habit, stats: stats));
   }
@@ -130,6 +155,7 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
     await Future.wait([
       if (_habitSubscription != null) _habitSubscription!.cancel(),
       if (_completionsSubscription != null) _completionsSubscription!.cancel(),
+      if (_firstDaySubscription != null) _firstDaySubscription!.cancel(),
     ]);
     return super.close();
   }

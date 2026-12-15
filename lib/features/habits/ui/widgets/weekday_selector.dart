@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 
-/// Seven circular toggles (Monday → Sunday) for editing a weekly schedule.
+/// Seven circular toggles ordered from [firstDayOfWeek] for editing a weekly
+/// schedule.
 class WeekdaySelector extends StatelessWidget {
   const WeekdaySelector({
     super.key,
     required this.mask,
     required this.onDayToggled,
     this.activeColor = AppColors.emerald,
+    this.firstDayOfWeek = DateTime.monday,
   });
 
   /// Current schedule bitmask (see [Schedule]).
@@ -20,28 +23,20 @@ class WeekdaySelector extends StatelessWidget {
 
   final Color activeColor;
 
-  static const List<String> _initials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  static const List<String> _names = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
+  /// First weekday column (`1` = Monday … `7` = Sunday).
+  final int firstDayOfWeek;
 
   @override
   Widget build(BuildContext context) {
+    final orderedWeekdays = WeekdayOrder.ordered(firstDayOfWeek);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        for (var weekday = DateTime.monday;
-            weekday <= DateTime.sunday;
-            weekday++)
+        for (final weekday in orderedWeekdays)
           _DayToggle(
-            initial: _initials[weekday - 1],
-            name: _names[weekday - 1],
+            initial: WeekdayOrder.initial(weekday),
+            name: WeekdayOrder.fullName(weekday),
             selected: Schedule.isScheduledOn(mask, weekday),
             activeColor: activeColor,
             onTap: () => onDayToggled(weekday),
@@ -68,6 +63,9 @@ class _DayToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Tooltip(
       message: name,
       child: Semantics(
@@ -87,15 +85,15 @@ class _DayToggle extends StatelessWidget {
               shape: BoxShape.circle,
               color: selected ? activeColor : Colors.transparent,
               border: Border.all(
-                color: selected ? activeColor : AppColors.borderStrong,
+                color: selected ? activeColor : colorScheme.outlineVariant,
               ),
             ),
             child: Text(
               initial,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : AppColors.textSecondary,
-                  ),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),

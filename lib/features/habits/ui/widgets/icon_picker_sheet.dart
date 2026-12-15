@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:habit_tracker/core/icons/habit_icons.dart';
-import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 
@@ -51,7 +50,9 @@ class _IconPickerSheetState extends State<IconPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
     final accent = HabitPalette.toColor(widget.color);
 
     return Padding(
@@ -94,7 +95,7 @@ class _IconPickerSheetState extends State<IconPickerSheet> {
                     child: Text(
                       'No icons match your search.',
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   )
@@ -139,6 +140,7 @@ class _IconCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final label = HabitIcons.label(name);
 
     return Tooltip(
@@ -149,11 +151,11 @@ class _IconCell extends StatelessWidget {
         button: true,
         excludeSemantics: true,
         child: Material(
-          color: selected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+          color: selected ? accent.withValues(alpha: 0.16) : Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
             side: BorderSide(
-              color: selected ? accent : AppColors.border,
+              color: selected ? accent : colorScheme.outline,
             ),
           ),
           child: InkWell(
@@ -161,7 +163,7 @@ class _IconCell extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.md),
             child: Icon(
               HabitIcons.resolve(name),
-              color: selected ? accent : AppColors.textPrimary,
+              color: selected ? accent : colorScheme.onSurface,
             ),
           ),
         ),

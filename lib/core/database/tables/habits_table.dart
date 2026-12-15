@@ -20,6 +20,10 @@ class Habits extends Table {
   /// A value of `0x7F` (127) means every day.
   IntColumn get scheduleMask => integer().withDefault(const Constant(0x7F))();
 
+  /// Optional local reminder time stored as minutes since midnight (`0..1439`).
+  /// `null` means no per-habit reminder is configured.
+  IntColumn get reminderMinutes => integer().nullable()();
+
   /// Non-null when the habit has been archived (soft-deleted).
   DateTimeColumn get archivedAt => dateTime().nullable()();
 

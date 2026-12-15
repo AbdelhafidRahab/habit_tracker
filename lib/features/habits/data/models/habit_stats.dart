@@ -316,30 +316,31 @@ abstract final class StreakCalculator {
     );
   }
 
-  /// Builds a [weeks]-column (Monday → Sunday) calendar heatmap ending on
-  /// [today]'s week.
+  /// Builds a [weeks]-column calendar heatmap starting each week on
+  /// [firstDayOfWeek] (`1` = Monday … `7` = Sunday) and ending on [today]'s
+  /// week.
   static List<List<HabitHeatmapCell>> buildHabitHeatmap({
     required int scheduleMask,
     required Set<DateTime> completedDays,
     required DateTime createdAt,
     required DateTime today,
     int weeks = defaultHeatmapWeeks,
+    int firstDayOfWeek = DateTime.monday,
   }) {
     assert(weeks >= 1, 'weeks must be at least 1');
     final normalizedToday = normalizeDate(today);
     final createdDay = normalizeDate(createdAt);
-    final currentWeekMonday = addDays(
-      normalizedToday,
-      -(normalizedToday.weekday - DateTime.monday),
-    );
-    final startMonday = addDays(currentWeekMonday, -7 * (weeks - 1));
+    final offsetFromWeekStart =
+        (normalizedToday.weekday - firstDayOfWeek + 7) % 7;
+    final currentWeekStart = addDays(normalizedToday, -offsetFromWeekStart);
+    final startDay = addDays(currentWeekStart, -7 * (weeks - 1));
 
     return [
       for (var week = 0; week < weeks; week++)
         [
           for (var weekdayOffset = 0; weekdayOffset < 7; weekdayOffset++)
             _buildHabitCell(
-              date: addDays(startMonday, week * 7 + weekdayOffset),
+              date: addDays(startDay, week * 7 + weekdayOffset),
               scheduleMask: scheduleMask,
               completedDays: completedDays,
               createdDay: createdDay,
@@ -355,6 +356,7 @@ abstract final class StreakCalculator {
     required Iterable<Completion> completions,
     required DateTime today,
     int heatmapWeeks = defaultHeatmapWeeks,
+    int firstDayOfWeek = DateTime.monday,
   }) {
     final normalizedToday = normalizeDate(today);
     final completedDays = {
@@ -403,6 +405,7 @@ abstract final class StreakCalculator {
         createdAt: habit.createdAt,
         today: normalizedToday,
         weeks: heatmapWeeks,
+        firstDayOfWeek: firstDayOfWeek,
       ),
     );
   }
@@ -413,6 +416,7 @@ abstract final class StreakCalculator {
     required Iterable<Completion> completions,
     required DateTime today,
     int heatmapWeeks = defaultHeatmapWeeks,
+    int firstDayOfWeek = DateTime.monday,
   }) {
     final normalizedToday = normalizeDate(today);
     final activeIds = {for (final h in activeHabits) h.id};
@@ -504,18 +508,17 @@ abstract final class StreakCalculator {
       return a.habit.id.compareTo(b.habit.id);
     });
 
-    final currentWeekMonday = addDays(
-      normalizedToday,
-      -(normalizedToday.weekday - DateTime.monday),
-    );
-    final startMonday = addDays(currentWeekMonday, -7 * (heatmapWeeks - 1));
+    final offsetFromWeekStart =
+        (normalizedToday.weekday - firstDayOfWeek + 7) % 7;
+    final currentWeekStart = addDays(normalizedToday, -offsetFromWeekStart);
+    final startDay = addDays(currentWeekStart, -7 * (heatmapWeeks - 1));
 
     final weeks = <List<AggregateHeatmapCell>>[
       for (var week = 0; week < heatmapWeeks; week++)
         [
           for (var offset = 0; offset < 7; offset++)
             _buildAggregateCell(
-              date: addDays(startMonday, week * 7 + offset),
+              date: addDays(startDay, week * 7 + offset),
               activeHabits: activeHabits,
               byHabit: byHabit,
               activeSinceByHabit: activeSinceByHabit,
