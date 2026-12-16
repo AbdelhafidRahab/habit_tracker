@@ -7,6 +7,7 @@ import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferenc
 import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/helpers/constants.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
+import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/settings/data/backup_service.dart';
 import 'package:habit_tracker/features/settings/ui/widgets/import_backup_dialog.dart';
@@ -328,9 +329,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.verified_user_outlined),
-                      title: const Text(AppConstants.appName),
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('Open-source licenses'),
                       subtitle: const Text(
+                        'Third-party packages and bundled font attributions.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showLicensePage(
+                        context: context,
+                        applicationName: AppConstants.appName,
+                        applicationVersion: AppConstants.appVersion,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    const ListTile(
+                      leading: Icon(Icons.verified_user_outlined),
+                      title: Text(AppConstants.appName),
+                      subtitle: Text(
                         'Version ${AppConstants.appVersion} · '
                         '100% offline · MIT License',
                       ),
@@ -377,14 +392,14 @@ class _AccentColorSwatches extends StatelessWidget {
     const choices = AppTheme.accentChoices;
 
     return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (var i = 0; i < choices.length; i++)
           _AccentDot(
             argb: choices[i],
             selected: choices[i] == selected,
-            label: 'Theme accent ${i + 1} of ${choices.length}',
+            label: '${HabitPalette.nameOf(choices[i])} theme accent',
             onTap: () => onSelected(choices[i]),
           ),
       ],
@@ -408,35 +423,50 @@ class _AccentDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(argb);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
       label: label,
       selected: selected,
       button: true,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 24,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: 38,
-          height: 38,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? color : Colors.transparent,
-              width: 2,
+      child: Tooltip(
+        message: HabitPalette.nameOf(argb),
+        child: InkResponse(
+          onTap: onTap,
+          radius: 26,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: AnimatedContainer(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                width: 38,
+                height: 38,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? color : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+              ),
             ),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-            ),
-            child: selected
-                ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
-                : null,
           ),
         ),
       ),

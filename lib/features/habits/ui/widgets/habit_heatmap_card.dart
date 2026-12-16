@@ -35,8 +35,17 @@ class HabitHeatmapCard extends StatelessWidget {
             : DateTime.monday;
     final rowLabels = _rowLabelsFor(firstWeekday);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final completedDaysCount = weeks
+        .expand((col) => col)
+        .where((cell) => cell.state == HeatmapCellState.completed)
+        .length;
+
+    return Semantics(
+      container: true,
+      label: '${weeks.length}-week calendar heatmap: '
+          '$completedDaysCount completed days',
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -159,6 +168,7 @@ class HabitHeatmapCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

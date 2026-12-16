@@ -20,6 +20,16 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _scale;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+    } else if (!_controller.isAnimating && _controller.value == 0.0) {
+      _controller.forward();
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
     _controller = AnimationController(
@@ -30,7 +40,6 @@ class _SplashScreenState extends State<SplashScreen>
     _scale = Tween<double>(begin: 0.88, end: 1).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
-    _controller.forward();
     _goNext();
   }
 

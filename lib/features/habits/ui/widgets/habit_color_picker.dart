@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
 
 /// Grid of selectable habit accent colors from [HabitPalette].
@@ -20,14 +19,14 @@ class HabitColorPicker extends StatelessWidget {
     const colors = HabitPalette.colors;
 
     return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (var i = 0; i < colors.length; i++)
           _ColorSwatch(
             color: colors[i],
             selected: colors[i] == selected,
-            semanticLabel: 'Color ${i + 1} of ${colors.length}',
+            semanticLabel: '${HabitPalette.nameOf(colors[i])} color',
             onTap: () => onSelected(colors[i]),
           ),
       ],
@@ -50,34 +49,51 @@ class _ColorSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final resolved = HabitPalette.toColor(color);
+
     return Semantics(
       label: semanticLabel,
       selected: selected,
       button: true,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 26,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: 40,
-          height: 40,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? HabitPalette.toColor(color) : Colors.transparent,
-              width: 2,
+      child: Tooltip(
+        message: HabitPalette.nameOf(color),
+        child: InkResponse(
+          onTap: onTap,
+          radius: 26,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: AnimatedContainer(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? resolved : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: resolved,
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+              ),
             ),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: HabitPalette.toColor(color),
-            ),
-            child: selected
-                ? const Icon(Icons.check_rounded, size: 18, color: AppColors.surface)
-                : null,
           ),
         ),
       ),
