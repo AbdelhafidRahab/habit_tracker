@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -355,16 +356,18 @@ class _HeaderCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             stats.completedToday
                 ? OutlinedButton.icon(
-                    onPressed: () => context
-                        .read<HabitDetailCubit>()
-                        .toggleTodayCompletion(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact().ignore();
+                      context.read<HabitDetailCubit>().toggleTodayCompletion();
+                    },
                     icon: Icon(Icons.check_circle_rounded, color: accent),
                     label: const Text('Done today'),
                   )
                 : FilledButton.tonalIcon(
-                    onPressed: () => context
-                        .read<HabitDetailCubit>()
-                        .toggleTodayCompletion(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact().ignore();
+                      context.read<HabitDetailCubit>().toggleTodayCompletion();
+                    },
                     icon: const Icon(Icons.check_rounded),
                     label: const Text('Check in'),
                   ),

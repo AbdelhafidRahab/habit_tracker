@@ -32,10 +32,20 @@ class TodayHabitTile extends StatelessWidget {
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
 
+    final statusAnnouncement = completed
+        ? 'Completed today'
+        : 'Not completed, ${Schedule.label(habit.scheduleMask)}';
+    final streakAnnouncement = item.currentStreak > 0
+        ? ', ${item.currentStreak} completion streak'
+        : '';
+
     return Semantics(
       label: habit.name,
+      value: '$statusAnnouncement$streakAnnouncement',
+      hint: 'Double-tap to toggle completion, long-press for habit details',
       checked: completed,
       button: true,
+      excludeSemantics: true,
       child: Card(
         clipBehavior: Clip.antiAlias,
         color: colorScheme.surface,
@@ -117,9 +127,11 @@ class _CheckIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final outlineVariant = Theme.of(context).colorScheme.outlineVariant;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       width: 32,
       height: 32,

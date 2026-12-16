@@ -91,7 +91,9 @@ class TodayProgressCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.pill),
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: progress),
-              duration: const Duration(milliseconds: 280),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 280),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) {
                 return LinearProgressIndicator(

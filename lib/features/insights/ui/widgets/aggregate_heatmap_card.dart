@@ -51,8 +51,17 @@ class AggregateHeatmapCard extends StatelessWidget {
             : '',
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final activeDaysCount = weeks
+        .expand((col) => col)
+        .where((cell) => !cell.isFuture && cell.completedCount > 0)
+        .length;
+
+    return Semantics(
+      container: true,
+      label: '${weeks.length}-week activity heatmap: '
+          '$activeDaysCount active days',
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -195,6 +204,7 @@ class AggregateHeatmapCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

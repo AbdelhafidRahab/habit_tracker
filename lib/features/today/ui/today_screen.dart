@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -41,6 +42,7 @@ class _TodayScreenState extends State<TodayScreen>
   Future<void> _toggle(BuildContext context, int habitId) async {
     final cubit = context.read<TodayCubit>();
     final messenger = ScaffoldMessenger.of(context);
+    _triggerHaptic();
     final ok = await cubit.toggleCompletion(habitId);
     if (!ok) {
       messenger
@@ -49,6 +51,10 @@ class _TodayScreenState extends State<TodayScreen>
           const SnackBar(content: Text('Could not update completion.')),
         );
     }
+  }
+
+  static void _triggerHaptic() {
+    HapticFeedback.lightImpact().ignore();
   }
 
   @override
