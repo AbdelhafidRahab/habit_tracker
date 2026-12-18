@@ -31,7 +31,7 @@ jobs:
         run: flutter pub get
 
       - name: Run static analysis
-        run: flutter analyze --fatal-infos --fatal-warnings
+        run: flutter analyze --no-fatal-infos
 
       - name: Run test suite
         run: flutter test

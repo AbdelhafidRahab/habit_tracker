@@ -1,4 +1,4 @@
-package com.habittracker.habit_tracker
+package io.github.abdelhafidrahab.habit_tracker
 
 import io.flutter.embedding.android.FlutterActivity
 

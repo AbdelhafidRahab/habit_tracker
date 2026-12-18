@@ -16,7 +16,7 @@ val hasReleaseKeystore =
         !keystoreProperties.getProperty("storeFile").isNullOrBlank()
 
 android {
-    namespace = "com.habittracker.habit_tracker"
+    namespace = "io.github.abdelhafidrahab.habit_tracker"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -27,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.habittracker.habit_tracker"
+        applicationId = "io.github.abdelhafidrahab.habit_tracker"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
