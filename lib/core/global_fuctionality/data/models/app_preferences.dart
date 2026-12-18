@@ -26,17 +26,13 @@ abstract final class ReminderTime {
 
   static int fromTimeOfDay(TimeOfDay time) => time.hour * 60 + time.minute;
 
-  /// Formats [minutes] as a 12-hour clock string (e.g. `8:00 PM`, `9:05 AM`).
+  /// Formats [minutes] as a 24-hour clock string (e.g. `09:05`, `20:00`).
   static String format(int minutes) {
     final hour24 = (minutes ~/ 60).clamp(0, 23);
     final minute = (minutes % 60).clamp(0, 59);
-    final period = hour24 >= 12 ? 'PM' : 'AM';
-    final hour12 = switch (hour24 % 12) {
-      0 => 12,
-      final h => h,
-    };
+    final paddedHour = hour24.toString().padLeft(2, '0');
     final paddedMinute = minute.toString().padLeft(2, '0');
-    return '$hour12:$paddedMinute $period';
+    return '$paddedHour:$paddedMinute';
   }
 }
 
@@ -46,7 +42,6 @@ abstract final class WeekdayOrder {
   static const List<int> supportedFirstDays = [
     DateTime.monday,
     DateTime.sunday,
-    DateTime.saturday,
   ];
 
   static const List<String> _initials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

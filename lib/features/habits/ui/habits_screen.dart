@@ -6,6 +6,7 @@ import 'package:habit_tracker/core/database/app_database.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/core/widgets/empty_state.dart';
+import 'package:habit_tracker/core/widgets/modern_app_bar.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_list_cubit.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/delete_habit_dialog.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_list_tile.dart';
@@ -16,49 +17,61 @@ class HabitsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Habits'),
-        actions: [
-          IconButton(
-            tooltip: 'Archived habits',
-            icon: const Icon(Icons.inventory_2_outlined),
-            onPressed: () => context.push(AppRoutes.archivedHabits),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'habits_fab',
-        tooltip: 'New habit',
-        onPressed: () => context.push(AppRoutes.newHabit),
-        child: const Icon(Icons.add_rounded),
-      ),
-      body: BlocBuilder<HabitListCubit, HabitListState>(
-        builder: (context, state) => switch (state) {
-          HabitListLoading() =>
-            const Center(child: CircularProgressIndicator()),
-          HabitListFailure(:final message) => EmptyState(
-              icon: Icons.error_outline_rounded,
-              title: 'Something went wrong',
-              message: message,
-            ),
-          HabitListLoaded(:final habits) when habits.isEmpty => EmptyState(
-              icon: Icons.checklist_rounded,
-              title: 'No habits yet',
-              message: 'Create your first habit to start building a routine.',
-              action: FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.newHabit),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('New habit'),
+    return BlocBuilder<HabitListCubit, HabitListState>(
+      builder: (context, state) {
+        final subtitle = switch (state) {
+          HabitListLoaded(:final habits) when habits.isEmpty =>
+            'Create your first routine',
+          HabitListLoaded(:final habits) when habits.length == 1 =>
+            '1 active habit',
+          HabitListLoaded(:final habits) => '${habits.length} active habits',
+          _ => null,
+        };
+
+        return Scaffold(
+          appBar: ModernAppBar(
+            title: 'Habits',
+            subtitle: subtitle,
+            actions: [
+              AppBarActionChip(
+                icon: Icons.inventory_2_outlined,
+                tooltip: 'Archived habits',
+                onPressed: () => context.push(AppRoutes.archivedHabits),
               ),
-            ),
-          HabitListLoaded(:final habits, :final streaksByHabitId) =>
-            _ActiveHabitList(
-              habits: habits,
-              streaksByHabitId: streaksByHabitId,
-            ),
-        },
-      ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'habits_fab',
+            tooltip: 'New habit',
+            onPressed: () => context.push(AppRoutes.newHabit),
+            child: const Icon(Icons.add_rounded),
+          ),
+          body: switch (state) {
+            HabitListLoading() =>
+              const Center(child: CircularProgressIndicator()),
+            HabitListFailure(:final message) => EmptyState(
+                icon: Icons.error_outline_rounded,
+                title: 'Something went wrong',
+                message: message,
+              ),
+            HabitListLoaded(:final habits) when habits.isEmpty => EmptyState(
+                icon: Icons.checklist_rounded,
+                title: 'No habits yet',
+                message: 'Create your first habit to start building a routine.',
+                action: FilledButton.icon(
+                  onPressed: () => context.push(AppRoutes.newHabit),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('New habit'),
+                ),
+              ),
+            HabitListLoaded(:final habits, :final streaksByHabitId) =>
+              _ActiveHabitList(
+                habits: habits,
+                streaksByHabitId: streaksByHabitId,
+              ),
+          },
+        );
+      },
     );
   }
 }
