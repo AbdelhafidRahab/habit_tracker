@@ -19,12 +19,17 @@ Habit Tracker is a cross-platform Flutter application for **mobile** (Android, i
 
 ---
 
-## Supported Platforms
+## Supported Platforms & Downloads
 
-| Platform | Target |
+Pre-built release packages (with `SHA256SUMS.txt` checksums) are published automatically on **GitHub Releases** whenever a version tag (`v*.*.*`) is pushed:
+
+| Platform | Release Artifact |
 | --- | --- |
-| **Mobile** | Android, iOS |
-| **Desktop** | Linux, macOS, Windows |
+| **Android** | `habit-tracker-vX.Y.Z-android.apk` |
+| **Linux (x64)** | `habit-tracker-vX.Y.Z-linux-x64.tar.gz` |
+| **Windows (x64)** | `habit-tracker-vX.Y.Z-windows-x64.zip` |
+| **macOS** | `habit-tracker-vX.Y.Z-macos.zip` |
+| **iOS** | Build from source via Xcode (`flutter build ios`) |
 
 ---
 
