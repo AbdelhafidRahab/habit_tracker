@@ -31,7 +31,16 @@ void main() {
 
   Future<void> pumpFrames(WidgetTester tester) async {
     await tester.pump();
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> unmountApp(WidgetTester tester) async {
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
   }
 
   test('HabitPalette provides human-readable names for all 12 habit colors',
@@ -100,8 +109,7 @@ void main() {
       semanticsHandle.dispose();
     }
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 
   testWidgets('desktop keyboard shortcuts switch tabs and open New habit '
@@ -142,7 +150,6 @@ void main() {
     await pumpFrames(tester);
     expect(find.text('New habit'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 }

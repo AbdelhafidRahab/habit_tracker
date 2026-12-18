@@ -30,7 +30,16 @@ void main() {
 
   Future<void> pumpFrames(WidgetTester tester) async {
     await tester.pump();
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> unmountApp(WidgetTester tester) async {
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
   }
 
   testWidgets('app mounts on splash and transitions to Today',
@@ -46,8 +55,7 @@ void main() {
     await pumpFrames(tester);
     expect(find.text('No habits yet'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 
   testWidgets('creates a habit, checks it off on Today, and undoes it',
@@ -86,8 +94,7 @@ void main() {
     await pumpFrames(tester);
     expect(find.text('0 of 1 completed'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 
   testWidgets('displays habit detail heatmap, streaks, and Insights tab',
@@ -135,8 +142,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Habits breakdown'), 200);
     expect(find.text('Habits breakdown'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 
   testWidgets('updates theme mode, first weekday, and reminder on Settings tab',
@@ -185,7 +191,6 @@ void main() {
     expect(find.text('Export backup (JSON)'), findsOneWidget);
     expect(find.text('Import backup (JSON)'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await unmountApp(tester);
   });
 }
