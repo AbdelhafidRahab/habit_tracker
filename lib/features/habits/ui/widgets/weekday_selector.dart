@@ -13,7 +13,7 @@ class WeekdaySelector extends StatelessWidget {
     super.key,
     required this.mask,
     required this.onDayToggled,
-    this.activeColor = AppColors.emerald,
+    this.activeColor = AppColors.primary,
     this.firstDayOfWeek = DateTime.monday,
   });
 

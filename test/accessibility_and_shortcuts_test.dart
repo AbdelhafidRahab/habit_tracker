@@ -78,9 +78,9 @@ void main() {
       await pumpFrames(tester);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
-      final emeraldSwatch = find.bySemanticsLabel('Emerald color');
-      expect(emeraldSwatch, findsOneWidget);
-      final swatchSize = tester.getSize(emeraldSwatch);
+      final violetSwatch = find.bySemanticsLabel('Royal Violet color');
+      expect(violetSwatch, findsOneWidget);
+      final swatchSize = tester.getSize(violetSwatch);
       expect(swatchSize.width, greaterThanOrEqualTo(48));
       expect(swatchSize.height, greaterThanOrEqualTo(48));
 
@@ -100,7 +100,7 @@ void main() {
       await pumpFrames(tester);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
-      final accentSwatch = find.bySemanticsLabel('Emerald theme accent');
+      final accentSwatch = find.bySemanticsLabel('Royal Violet theme accent');
       expect(accentSwatch, findsOneWidget);
       final accentSize = tester.getSize(accentSwatch);
       expect(accentSize.width, greaterThanOrEqualTo(48));

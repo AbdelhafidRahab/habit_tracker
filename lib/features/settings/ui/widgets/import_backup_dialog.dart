@@ -11,7 +11,7 @@ Future<BackupImportMode?> promptBackupImportMode(
   BackupBundle bundle,
 ) {
   final exportedText =
-      DateFormat('MMM d, yyyy · h:mm a').format(bundle.exportedAt);
+      DateFormat('MMM d, yyyy · HH:mm').format(bundle.exportedAt);
   final habitCount = bundle.habits.length;
   final completionCount = bundle.completions.length;
   final habitNoun = habitCount == 1 ? 'habit' : 'habits';

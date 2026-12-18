@@ -55,12 +55,22 @@ class HabitFormScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     switch (state.status) {
       case HabitFormStatus.saved:
+        final color = Theme.of(context).colorScheme.primary;
+        final label = state.isEditing ? 'Habit updated' : 'Habit created';
         _close(context);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(state.isEditing ? 'Habit updated' : 'Habit created'),
-          ),
-        );
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle_rounded, color: color, size: 20),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(label)),
+                ],
+              ),
+            ),
+          );
       case HabitFormStatus.archived:
         _close(context);
         messenger.showSnackBar(
@@ -206,6 +216,10 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
     final picked = await showTimePicker(
       context: context,
       initialTime: ReminderTime.toTimeOfDay(currentMinutes),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
     if (picked != null) {
       cubit.reminderTimeChanged(ReminderTime.fromTimeOfDay(picked));
@@ -368,17 +382,21 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: FilledButton(
-                onPressed: state.isBusy ? null : cubit.save,
-                child: state.status == HabitFormStatus.saving
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: colorScheme.onPrimary,
-                        ),
-                      )
-                    : Text(state.isEditing ? 'Save changes' : 'Create habit'),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: state.isBusy ? null : cubit.save,
+                  child: state.status == HabitFormStatus.saving
+                      ? SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colorScheme.onPrimary,
+                          ),
+                        )
+                      : Text(state.isEditing ? 'Save changes' : 'Create habit'),
+                ),
               ),
             ),
           ),

@@ -61,10 +61,10 @@ void main() {
   group('AppPreferences, ReminderTime & WeekdayOrder', () {
     test('formats reminder minutes and parses preferences with safe defaults',
         () {
-      expect(ReminderTime.format(0), '12:00 AM');
-      expect(ReminderTime.format(9 * 60 + 5), '9:05 AM');
-      expect(ReminderTime.format(12 * 60), '12:00 PM');
-      expect(ReminderTime.format(20 * 60 + 30), '8:30 PM');
+      expect(ReminderTime.format(0), '00:00');
+      expect(ReminderTime.format(9 * 60 + 5), '09:05');
+      expect(ReminderTime.format(12 * 60), '12:00');
+      expect(ReminderTime.format(20 * 60 + 30), '20:30');
 
       final fallback = AppPreferences.fromMap(const {
         SettingKeys.themeMode: 'invalid',

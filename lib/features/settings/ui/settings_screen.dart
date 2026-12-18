@@ -9,6 +9,7 @@ import 'package:habit_tracker/core/helpers/constants.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
+import 'package:habit_tracker/core/widgets/modern_app_bar.dart';
 import 'package:habit_tracker/features/settings/data/backup_service.dart';
 import 'package:habit_tracker/features/settings/ui/widgets/import_backup_dialog.dart';
 
@@ -47,6 +48,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: ReminderTime.toTimeOfDay(currentMinutes),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
     if (picked != null) {
       await cubit.setDailyReminderMinutes(ReminderTime.fromTimeOfDay(picked));
@@ -128,7 +133,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: const ModernAppBar(
+        title: 'Settings',
+        subtitle: 'Appearance, reminders & backup',
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -228,10 +236,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ButtonSegment(
                               value: DateTime.sunday,
                               label: Text('Sunday'),
-                            ),
-                            ButtonSegment(
-                              value: DateTime.saturday,
-                              label: Text('Saturday'),
                             ),
                           ],
                           selected: {prefs.firstDayOfWeek},

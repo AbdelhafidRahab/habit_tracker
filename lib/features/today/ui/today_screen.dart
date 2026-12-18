@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/core/widgets/empty_state.dart';
+import 'package:habit_tracker/core/widgets/modern_app_bar.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 import 'package:habit_tracker/features/today/ui/widgets/today_habit_tile.dart';
 import 'package:habit_tracker/features/today/ui/widgets/today_progress_card.dart';
@@ -59,51 +61,65 @@ class _TodayScreenState extends State<TodayScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Today')),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'today_fab',
-        tooltip: 'New habit',
-        onPressed: () => context.push(AppRoutes.newHabit),
-        child: const Icon(Icons.add_rounded),
-      ),
-      body: BlocBuilder<TodayCubit, TodayState>(
-        builder: (context, state) => switch (state) {
-          TodayLoading() => const Center(child: CircularProgressIndicator()),
-          TodayFailure(:final message) => EmptyState(
-              icon: Icons.error_outline_rounded,
-              title: 'Something went wrong',
-              message: message,
-            ),
-          TodayLoaded(:final hasActiveHabits) when !hasActiveHabits =>
-            EmptyState(
-              icon: Icons.spa_rounded,
-              title: 'No habits yet',
-              message: 'Start small — add your first habit and check it off '
-                  'each day.',
-              action: FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.newHabit),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Create habit'),
+    return BlocBuilder<TodayCubit, TodayState>(
+      builder: (context, state) {
+        final subtitle = switch (state) {
+          TodayLoaded(:final date, :final hasActiveHabits)
+              when hasActiveHabits =>
+            DateFormat('EEEE, MMM d').format(date),
+          TodayLoaded() => 'Build lasting habits',
+          _ => null,
+        };
+
+        return Scaffold(
+          appBar: ModernAppBar(
+            title: 'Today',
+            subtitle: subtitle,
+          ),
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'today_fab',
+            tooltip: 'New habit',
+            onPressed: () => context.push(AppRoutes.newHabit),
+            child: const Icon(Icons.add_rounded),
+          ),
+          body: switch (state) {
+            TodayLoading() =>
+              const Center(child: CircularProgressIndicator()),
+            TodayFailure(:final message) => EmptyState(
+                icon: Icons.error_outline_rounded,
+                title: 'Something went wrong',
+                message: message,
               ),
-            ),
-          TodayLoaded(:final habits) when habits.isEmpty => EmptyState(
-              icon: Icons.wb_sunny_outlined,
-              title: 'Nothing scheduled today',
-              message: 'Enjoy your rest day — none of your active habits '
-                  'are scheduled for today.',
-              action: OutlinedButton(
-                onPressed: () => context.go(AppRoutes.habits),
-                child: const Text('View all habits'),
+            TodayLoaded(:final hasActiveHabits) when !hasActiveHabits =>
+              EmptyState(
+                icon: Icons.spa_rounded,
+                title: 'No habits yet',
+                message: 'Start small — add your first habit and check it off '
+                    'each day.',
+                action: FilledButton.icon(
+                  onPressed: () => context.push(AppRoutes.newHabit),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create habit'),
+                ),
               ),
-            ),
-          TodayLoaded(:final date, :final habits) => _TodayHabitList(
-              date: date,
-              habits: habits,
-              onToggle: (id) => _toggle(context, id),
-            ),
-        },
-      ),
+            TodayLoaded(:final habits) when habits.isEmpty => EmptyState(
+                icon: Icons.wb_sunny_outlined,
+                title: 'Nothing scheduled today',
+                message: 'Enjoy your rest day — none of your active habits '
+                    'are scheduled for today.',
+                action: OutlinedButton(
+                  onPressed: () => context.go(AppRoutes.habits),
+                  child: const Text('View all habits'),
+                ),
+              ),
+            TodayLoaded(:final date, :final habits) => _TodayHabitList(
+                date: date,
+                habits: habits,
+                onToggle: (id) => _toggle(context, id),
+              ),
+          },
+        );
+      },
     );
   }
 }

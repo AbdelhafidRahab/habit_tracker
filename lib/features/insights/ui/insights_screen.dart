@@ -6,6 +6,7 @@ import 'package:habit_tracker/core/routing/routes.dart';
 import 'package:habit_tracker/core/theming/colors.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/core/widgets/empty_state.dart';
+import 'package:habit_tracker/core/widgets/modern_app_bar.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/completion_rate_cards.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
@@ -46,7 +47,10 @@ class _InsightsScreenState extends State<InsightsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights')),
+      appBar: const ModernAppBar(
+        title: 'Insights',
+        subtitle: 'Streaks & 12-week progress',
+      ),
       body: BlocBuilder<InsightsCubit, InsightsState>(
         builder: (context, state) => switch (state) {
           InsightsLoading() =>

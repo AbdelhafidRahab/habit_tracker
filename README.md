@@ -123,7 +123,7 @@ habit_tracker/
 
 ## Design System
 
-- **Palette:** **Emerald & Ink** — growth-green primary (`#1B7A4E`), calm mint light surfaces and deep forest dark surfaces, coral accents for active streaks, plus 7 selectable app-wide accents.
+- **Palette:** **Royal Violet & Ink** — rich violet primary (`#7C3AED`), calm neutral-violet light surfaces and deep ink dark surfaces, warm gold/coral accents for active streaks, plus 7 selectable app-wide accents.
 - **Typography:** Plus Jakarta Sans (SIL Open Font License 1.1).
 
 ---
