@@ -7,6 +7,7 @@ sealed class HabitDetailState with _$HabitDetailState {
   const factory HabitDetailState.loaded({
     required Habit habit,
     required HabitStats stats,
+    @Default(<DateTime>{}) Set<DateTime> completedDays,
   }) = HabitDetailLoaded;
 
   const factory HabitDetailState.notFound() = HabitDetailNotFound;

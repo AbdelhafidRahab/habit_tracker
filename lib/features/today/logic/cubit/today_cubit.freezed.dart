@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TodayHabit {
 
- Habit get habit; bool get isCompleted; int get currentStreak;
+ Habit get habit; bool get isCompleted; int get currentStreak; List<HabitHeatmapCell> get recentDays;
 /// Create a copy of TodayHabit
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +26,16 @@ $TodayHabitCopyWith<TodayHabit> get copyWith => _$TodayHabitCopyWithImpl<TodayHa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TodayHabit&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.currentStreak, currentStreak) || other.currentStreak == currentStreak));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TodayHabit&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.currentStreak, currentStreak) || other.currentStreak == currentStreak)&&const DeepCollectionEquality().equals(other.recentDays, recentDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),isCompleted,currentStreak);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),isCompleted,currentStreak,const DeepCollectionEquality().hash(recentDays));
 
 @override
 String toString() {
-  return 'TodayHabit(habit: $habit, isCompleted: $isCompleted, currentStreak: $currentStreak)';
+  return 'TodayHabit(habit: $habit, isCompleted: $isCompleted, currentStreak: $currentStreak, recentDays: $recentDays)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $TodayHabitCopyWith<$Res>  {
   factory $TodayHabitCopyWith(TodayHabit value, $Res Function(TodayHabit) _then) = _$TodayHabitCopyWithImpl;
 @useResult
 $Res call({
- Habit habit, bool isCompleted, int currentStreak
+ Habit habit, bool isCompleted, int currentStreak, List<HabitHeatmapCell> recentDays
 });
 
 
@@ -63,12 +63,13 @@ class _$TodayHabitCopyWithImpl<$Res>
 
 /// Create a copy of TodayHabit
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? habit = freezed,Object? isCompleted = null,Object? currentStreak = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? habit = freezed,Object? isCompleted = null,Object? currentStreak = null,Object? recentDays = null,}) {
   return _then(TodayHabit(
 habit: freezed == habit ? _self.habit : habit // ignore: cast_nullable_to_non_nullable
 as Habit,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,currentStreak: null == currentStreak ? _self.currentStreak : currentStreak // ignore: cast_nullable_to_non_nullable
-as int,
+as int,recentDays: null == recentDays ? _self.recentDays : recentDays // ignore: cast_nullable_to_non_nullable
+as List<HabitHeatmapCell>,
   ));
 }
 
@@ -153,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Habit habit,  bool isCompleted,  int currentStreak)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Habit habit,  bool isCompleted,  int currentStreak,  List<HabitHeatmapCell> recentDays)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TodayHabit() when $default != null:
-return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
+return $default(_that.habit,_that.isCompleted,_that.currentStreak,_that.recentDays);case _:
   return orElse();
 
 }
@@ -174,10 +175,10 @@ return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Habit habit,  bool isCompleted,  int currentStreak)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Habit habit,  bool isCompleted,  int currentStreak,  List<HabitHeatmapCell> recentDays)  $default,) {final _that = this;
 switch (_that) {
 case _TodayHabit():
-return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
+return $default(_that.habit,_that.isCompleted,_that.currentStreak,_that.recentDays);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +195,10 @@ return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Habit habit,  bool isCompleted,  int currentStreak)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Habit habit,  bool isCompleted,  int currentStreak,  List<HabitHeatmapCell> recentDays)?  $default,) {final _that = this;
 switch (_that) {
 case _TodayHabit() when $default != null:
-return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
+return $default(_that.habit,_that.isCompleted,_that.currentStreak,_that.recentDays);case _:
   return null;
 
 }
@@ -209,12 +210,19 @@ return $default(_that.habit,_that.isCompleted,_that.currentStreak);case _:
 
 
 class _TodayHabit implements TodayHabit {
-  const _TodayHabit({required this.habit, required this.isCompleted, this.currentStreak = 0});
+  const _TodayHabit({required this.habit, required this.isCompleted, this.currentStreak = 0,  List<HabitHeatmapCell> recentDays = const <HabitHeatmapCell>[]}): _recentDays = recentDays;
   
 
 @override final  Habit habit;
 @override final  bool isCompleted;
 @override@JsonKey() final  int currentStreak;
+ final  List<HabitHeatmapCell> _recentDays;
+@override@JsonKey() List<HabitHeatmapCell> get recentDays {
+  if (_recentDays is EqualUnmodifiableListView) return _recentDays;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_recentDays);
+}
+
 
 /// Create a copy of TodayHabit
 /// with the given fields replaced by the non-null parameter values.
@@ -226,16 +234,16 @@ _$TodayHabitCopyWith<_TodayHabit> get copyWith => __$TodayHabitCopyWithImpl<_Tod
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TodayHabit&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.currentStreak, currentStreak) || other.currentStreak == currentStreak));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TodayHabit&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.currentStreak, currentStreak) || other.currentStreak == currentStreak)&&const DeepCollectionEquality().equals(other._recentDays, _recentDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),isCompleted,currentStreak);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),isCompleted,currentStreak,const DeepCollectionEquality().hash(_recentDays));
 
 @override
 String toString() {
-  return 'TodayHabit(habit: $habit, isCompleted: $isCompleted, currentStreak: $currentStreak)';
+  return 'TodayHabit(habit: $habit, isCompleted: $isCompleted, currentStreak: $currentStreak, recentDays: $recentDays)';
 }
 
 
@@ -246,7 +254,7 @@ abstract mixin class _$TodayHabitCopyWith<$Res> implements $TodayHabitCopyWith<$
   factory _$TodayHabitCopyWith(_TodayHabit value, $Res Function(_TodayHabit) _then) = __$TodayHabitCopyWithImpl;
 @override @useResult
 $Res call({
- Habit habit, bool isCompleted, int currentStreak
+ Habit habit, bool isCompleted, int currentStreak, List<HabitHeatmapCell> recentDays
 });
 
 
@@ -263,12 +271,13 @@ class __$TodayHabitCopyWithImpl<$Res>
 
 /// Create a copy of TodayHabit
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? habit = freezed,Object? isCompleted = null,Object? currentStreak = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? habit = freezed,Object? isCompleted = null,Object? currentStreak = null,Object? recentDays = null,}) {
   return _then(_TodayHabit(
 habit: freezed == habit ? _self.habit : habit // ignore: cast_nullable_to_non_nullable
 as Habit,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,currentStreak: null == currentStreak ? _self.currentStreak : currentStreak // ignore: cast_nullable_to_non_nullable
-as int,
+as int,recentDays: null == recentDays ? _self._recentDays : recentDays // ignore: cast_nullable_to_non_nullable
+as List<HabitHeatmapCell>,
   ));
 }
 

@@ -40,8 +40,7 @@ Pre-built release packages (with `SHA256SUMS.txt` checksums) are published autom
 | `Ctrl + N` / `Cmd + N` | Create a new habit |
 | `Alt + 1` or `Ctrl/Cmd + 1` | Switch to **Today** |
 | `Alt + 2` or `Ctrl/Cmd + 2` | Switch to **Habits** |
-| `Alt + 3` or `Ctrl/Cmd + 3` | Switch to **Insights** |
-| `Alt + 4` or `Ctrl/Cmd + 4` | Switch to **Settings** |
+| `Alt + 3` or `Ctrl/Cmd + 3` | Switch to **Settings** |
 
 ---
 
@@ -106,10 +105,9 @@ habit_tracker/
 │   │   └── widgets/              # Reusable UI components
 │   ├── features/
 │   │   ├── splash/               # Animated launch screen
-│   │   ├── home/                 # Adaptive 4-tab shell & keyboard shortcuts
-│   │   ├── today/                # Daily check-in screen & live streak badges
+│   │   ├── home/                 # Adaptive 3-tab shell & keyboard shortcuts
+│   │   ├── today/                # Daily check-in screen, To do/Completed & mini day grid
 │   │   ├── habits/               # Habit CRUD, schedules, detail & 12-week heatmap
-│   │   ├── insights/             # 7/30/90-day completion rates & activity heatmap
 │   │   └── settings/             # Theme, week start, reminders & JSON backup
 │   ├── main.dart                 # App entry point, offline font lock & DI init
 │   └── my_app.dart               # Root MaterialApp.router widget

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:habit_tracker/core/database/app_database.dart';
 import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
+import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/ui/widgets/habit_avatar.dart';
@@ -22,8 +24,8 @@ class HabitMenuAction {
   final bool isDestructive;
 }
 
-/// Card row summarizing a habit (icon, name, schedule, optional reminder &
-/// streak) with an overflow menu.
+/// Card row summarizing a habit (icon, name, schedule, optional reminder,
+/// streak badge, overflow menu, and navigation chevron).
 class HabitListTile extends StatelessWidget {
   const HabitListTile({
     super.key,
@@ -43,10 +45,17 @@ class HabitListTile extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
+    final weekendMask =
+        context.watch<AppPreferencesCubit?>()?.state.weekendMask ??
+            Schedule.weekends;
     final reminder = habit.reminderMinutes;
+    final scheduleLabel = Schedule.label(
+      habit.scheduleMask,
+      weekendMask: weekendMask,
+    );
     final subtitle = reminder != null
-        ? '${Schedule.label(habit.scheduleMask)} · ${ReminderTime.format(reminder)}'
-        : Schedule.label(habit.scheduleMask);
+        ? '$scheduleLabel · ${ReminderTime.format(reminder)}'
+        : scheduleLabel;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -85,10 +94,8 @@ class HabitListTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (streak > 0) ...[
-                const SizedBox(width: AppSpacing.sm),
-                StreakBadge(streak: streak),
-              ],
+              const SizedBox(width: AppSpacing.sm),
+              StreakBadge(streak: streak, showZero: true),
               PopupMenuButton<HabitMenuAction>(
                 tooltip: 'Actions for ${habit.name}',
                 onSelected: (action) => action.onSelected(),
@@ -113,6 +120,12 @@ class HabitListTile extends StatelessWidget {
                     ),
                 ],
               ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.xs),
             ],
           ),
         ),

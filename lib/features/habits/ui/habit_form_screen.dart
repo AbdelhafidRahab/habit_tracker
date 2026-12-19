@@ -230,11 +230,10 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
   Widget build(BuildContext context) {
     final cubit = context.read<HabitFormCubit>();
     final state = context.watch<HabitFormCubit>().state;
-    final firstDayOfWeek = context
-            .watch<AppPreferencesCubit?>()
-            ?.state
-            .firstDayOfWeek ??
-        DateTime.monday;
+    final prefs = context.watch<AppPreferencesCubit?>()?.state;
+    final firstDayOfWeek = prefs?.firstDayOfWeek ?? WeekdayOrder.defaultFirstDay;
+    final weekendMask = prefs?.weekendMask ?? Schedule.weekends;
+    final weekdaysMask = prefs?.weekdaysMask ?? Schedule.weekdays;
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
@@ -303,7 +302,10 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
                   const _SectionTitle('Schedule'),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    _scheduleSummary(state.scheduleMask),
+                    _scheduleSummary(
+                      state.scheduleMask,
+                      weekendMask: weekendMask,
+                    ),
                     style: textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -311,6 +313,8 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
                   const SizedBox(height: AppSpacing.md),
                   _SchedulePresets(
                     mask: state.scheduleMask,
+                    weekdaysMask: weekdaysMask,
+                    weekendMask: weekendMask,
                     onSelected: cubit.scheduleChanged,
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -405,12 +409,12 @@ class _HabitFormBodyState extends State<_HabitFormBody> {
     );
   }
 
-  static String _scheduleSummary(int mask) {
+  static String _scheduleSummary(int mask, {required int weekendMask}) {
     final count = Schedule.activeDayCount(mask);
     if (count == 0) return 'No days selected';
     if (count == 7) return 'Every day';
     final perWeek = count == 1 ? '1 day a week' : '$count days a week';
-    return '${Schedule.label(mask)} · $perWeek';
+    return '${Schedule.label(mask, weekendMask: weekendMask)} · $perWeek';
   }
 }
 
@@ -432,24 +436,31 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _SchedulePresets extends StatelessWidget {
-  const _SchedulePresets({required this.mask, required this.onSelected});
+  const _SchedulePresets({
+    required this.mask,
+    required this.weekdaysMask,
+    required this.weekendMask,
+    required this.onSelected,
+  });
 
   final int mask;
+  final int weekdaysMask;
+  final int weekendMask;
   final ValueChanged<int> onSelected;
-
-  static const Map<String, int> _presets = {
-    'Every day': Schedule.everyDay,
-    'Weekdays': Schedule.weekdays,
-    'Weekends': Schedule.weekends,
-  };
 
   @override
   Widget build(BuildContext context) {
+    final presets = <String, int>{
+      'Every day': Schedule.everyDay,
+      'Weekdays': weekdaysMask,
+      'Weekends': weekendMask,
+    };
+
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final preset in _presets.entries)
+        for (final preset in presets.entries)
           ChoiceChip(
             label: Text(preset.key),
             selected: mask == preset.value,

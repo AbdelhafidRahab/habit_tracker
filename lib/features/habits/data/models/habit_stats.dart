@@ -329,18 +329,64 @@ abstract final class StreakCalculator {
   }) {
     assert(weeks >= 1, 'weeks must be at least 1');
     final normalizedToday = normalizeDate(today);
-    final createdDay = normalizeDate(createdAt);
     final offsetFromWeekStart =
         (normalizedToday.weekday - firstDayOfWeek + 7) % 7;
     final currentWeekStart = addDays(normalizedToday, -offsetFromWeekStart);
     final startDay = addDays(currentWeekStart, -7 * (weeks - 1));
+    final endDay = addDays(currentWeekStart, 6);
+
+    return buildHabitHeatmapForRange(
+      scheduleMask: scheduleMask,
+      completedDays: completedDays,
+      createdAt: createdAt,
+      today: normalizedToday,
+      rangeStart: startDay,
+      rangeEnd: endDay,
+      firstDayOfWeek: firstDayOfWeek,
+    );
+  }
+
+  /// Builds a calendar heatmap spanning [rangeStart]..[rangeEnd], aligned to
+  /// whole weeks starting on [firstDayOfWeek].
+  static List<List<HabitHeatmapCell>> buildHabitHeatmapForRange({
+    required int scheduleMask,
+    required Set<DateTime> completedDays,
+    required DateTime createdAt,
+    required DateTime today,
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+    int firstDayOfWeek = DateTime.monday,
+  }) {
+    final normalizedToday = normalizeDate(today);
+    final createdDay = normalizeDate(createdAt);
+    final rawStart = normalizeDate(rangeStart);
+    final rawEnd = normalizeDate(rangeEnd);
+    final effectiveEnd = rawEnd.isBefore(rawStart) ? rawStart : rawEnd;
+
+    final startOffset = (rawStart.weekday - firstDayOfWeek + 7) % 7;
+    final alignedStart = addDays(rawStart, -startOffset);
+    final endOffset = 6 - ((effectiveEnd.weekday - firstDayOfWeek + 7) % 7);
+    final alignedEnd = addDays(effectiveEnd, endOffset);
+
+    final totalDays =
+        DateTime.utc(alignedEnd.year, alignedEnd.month, alignedEnd.day)
+                .difference(
+                  DateTime.utc(
+                    alignedStart.year,
+                    alignedStart.month,
+                    alignedStart.day,
+                  ),
+                )
+                .inDays +
+            1;
+    final weekCount = (totalDays / 7).ceil().clamp(1, 520);
 
     return [
-      for (var week = 0; week < weeks; week++)
+      for (var week = 0; week < weekCount; week++)
         [
           for (var weekdayOffset = 0; weekdayOffset < 7; weekdayOffset++)
             _buildHabitCell(
-              date: addDays(startDay, week * 7 + weekdayOffset),
+              date: addDays(alignedStart, week * 7 + weekdayOffset),
               scheduleMask: scheduleMask,
               completedDays: completedDays,
               createdDay: createdDay,

@@ -21,8 +21,8 @@ class MyApp extends StatelessWidget {
             title: 'Habit Tracker',
             debugShowCheckedModeBanner: false,
             themeMode: prefs.themeMode,
-            theme: AppTheme.light(accentArgb: prefs.accentColor),
-            darkTheme: AppTheme.dark(accentArgb: prefs.accentColor),
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
             routerConfig: appRouter,
           );
         },

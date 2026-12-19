@@ -4,16 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import 'package:habit_tracker/core/routing/routes.dart';
 
-/// Adaptive navigation shell hosting the four primary destinations (Today,
-/// Habits, Insights, and Settings) with desktop keyboard shortcuts.
+/// Adaptive navigation shell hosting the three primary destinations (Today,
+/// Habits, and Settings) with desktop keyboard shortcuts.
 ///
 /// Uses a bottom [NavigationBar] on compact viewports and a leading
 /// [NavigationRail] on wide desktop windows.
 ///
 /// Keyboard shortcuts (active whenever a text field does not hold focus):
 /// - `Ctrl+N` / `Cmd+N`: Create a new habit
-/// - `Alt+1..4` / `Ctrl+1..4` / `Cmd+1..4`: Switch between Today, Habits,
-///   Insights, and Settings
+/// - `Alt+1..3` / `Ctrl+1..3` / `Cmd+1..3`: Switch between Today, Habits,
+///   and Settings
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.navigationShell});
 
@@ -62,7 +62,7 @@ class HomeScreen extends StatelessWidget {
               selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: _onDestinationSelected,
               labelType: NavigationRailLabelType.all,
-              backgroundColor: colorScheme.surface,
+              backgroundColor: theme.navigationBarTheme.backgroundColor,
               indicatorColor: colorScheme.primaryContainer,
               selectedIconTheme: IconThemeData(color: colorScheme.primary),
               unselectedIconTheme: IconThemeData(
@@ -85,11 +85,6 @@ class HomeScreen extends StatelessWidget {
                   icon: Icon(Icons.checklist_outlined),
                   selectedIcon: Icon(Icons.checklist_rounded),
                   label: Text('Habits'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.insights_outlined),
-                  selectedIcon: Icon(Icons.insights_rounded),
-                  label: Text('Insights'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.settings_outlined),
@@ -125,11 +120,6 @@ class HomeScreen extends StatelessWidget {
                 label: 'Habits',
               ),
               NavigationDestination(
-                icon: Icon(Icons.insights_outlined),
-                selectedIcon: Icon(Icons.insights_rounded),
-                label: 'Insights',
-              ),
-              NavigationDestination(
                 icon: Icon(Icons.settings_outlined),
                 selectedIcon: Icon(Icons.settings_rounded),
                 label: 'Settings',
@@ -152,24 +142,18 @@ class HomeScreen extends StatelessWidget {
             _handleTabShortcut(context, 1),
         const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
             _handleTabShortcut(context, 2),
-        const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
-            _handleTabShortcut(context, 3),
         const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
             _handleTabShortcut(context, 0),
         const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
             _handleTabShortcut(context, 1),
         const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
             _handleTabShortcut(context, 2),
-        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
-            _handleTabShortcut(context, 3),
         const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
             _handleTabShortcut(context, 0),
         const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
             _handleTabShortcut(context, 1),
         const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () =>
             _handleTabShortcut(context, 2),
-        const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () =>
-            _handleTabShortcut(context, 3),
       },
       child: Focus(
         autofocus: true,

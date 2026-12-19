@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/theming/colors.dart';
+import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 
 /// Seven circular toggles ordered from [firstDayOfWeek] for editing a weekly
@@ -41,7 +42,7 @@ class WeekdaySelector extends StatelessWidget {
           children: [
             for (final weekday in orderedWeekdays)
               _DayToggle(
-                initial: WeekdayOrder.initial(weekday),
+                label: WeekdayOrder.shortName(weekday),
                 name: WeekdayOrder.fullName(weekday),
                 selected: Schedule.isScheduledOn(mask, weekday),
                 activeColor: activeColor,
@@ -57,7 +58,7 @@ class WeekdaySelector extends StatelessWidget {
 
 class _DayToggle extends StatelessWidget {
   const _DayToggle({
-    required this.initial,
+    required this.label,
     required this.name,
     required this.selected,
     required this.activeColor,
@@ -65,7 +66,7 @@ class _DayToggle extends StatelessWidget {
     required this.onTap,
   });
 
-  final String initial;
+  final String label;
   final String name;
   final bool selected;
   final Color activeColor;
@@ -77,7 +78,7 @@ class _DayToggle extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final circleSize = math.min(40.0, hitWidth - 2);
+    final pillSize = math.min(42.0, hitWidth - 2);
 
     return Semantics(
       label: name,
@@ -97,22 +98,29 @@ class _DayToggle extends StatelessWidget {
                 duration: reduceMotion
                     ? Duration.zero
                     : const Duration(milliseconds: 160),
-                width: circleSize,
-                height: circleSize,
+                width: pillSize,
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
                   color: selected ? activeColor : Colors.transparent,
                   border: Border.all(
                     color: selected ? activeColor : colorScheme.outlineVariant,
                   ),
                 ),
-                child: Text(
-                  initial,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color:
-                        selected ? Colors.white : colorScheme.onSurfaceVariant,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? Colors.white
+                          : colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

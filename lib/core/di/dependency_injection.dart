@@ -13,7 +13,6 @@ import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_detail_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_form_cubit.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_list_cubit.dart';
-import 'package:habit_tracker/features/insights/logic/cubit/insights_cubit.dart';
 import 'package:habit_tracker/features/settings/data/backup_service.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 
@@ -65,10 +64,7 @@ Future<void> setupDependencyInjection({
 
   // ── Cubits ────────────────────────────────────────────────────────
   getIt.registerFactory<AppPreferencesCubit>(
-    () => AppPreferencesCubit(
-      getIt<SettingsRepository>(),
-      reminderScheduler: getIt<ReminderScheduler>(),
-    ),
+    () => AppPreferencesCubit(getIt<SettingsRepository>()),
   );
   getIt.registerFactory<TodayCubit>(
     () => TodayCubit(
@@ -84,13 +80,6 @@ Future<void> setupDependencyInjection({
   );
   getIt.registerFactory<HabitDetailCubit>(
     () => HabitDetailCubit(
-      getIt<HabitRepository>(),
-      getIt<CompletionRepository>(),
-      settingsRepository: getIt<SettingsRepository>(),
-    ),
-  );
-  getIt.registerFactory<InsightsCubit>(
-    () => InsightsCubit(
       getIt<HabitRepository>(),
       getIt<CompletionRepository>(),
       settingsRepository: getIt<SettingsRepository>(),
@@ -115,10 +104,6 @@ Future<void> syncRemindersOnStartup() async {
     final rawSettings = await getIt<SettingsRepository>().getAll();
     final prefs = AppPreferences.fromMap(rawSettings);
     final habits = await getIt<HabitRepository>().getAllHabits();
-    if (!prefs.dailyReminderEnabled &&
-        habits.every((h) => h.reminderMinutes == null)) {
-      return;
-    }
     await scheduler.syncAll(preferences: prefs, habits: habits);
   } catch (_) {
     // Never disrupt startup if OS notification services are unavailable.

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -111,6 +112,9 @@ class BackupService {
 
   final AppDatabase _db;
   final ReminderScheduler _reminderScheduler;
+
+  static const MethodChannel _fileSaverChannel =
+      MethodChannel('io.github.abdelhafidrahab.habit_tracker/file_saver');
 
   static const XTypeGroup _jsonTypeGroup = XTypeGroup(
     label: 'JSON',
@@ -454,14 +458,28 @@ class BackupService {
     return report;
   }
 
-  /// Exports a JSON backup using a native save dialog on desktop or the OS
-  /// share sheet on mobile. Returns `true` if saved or shared, `false` if the
-  /// user cancelled.
-  Future<bool> exportToUserFile() async {
+  /// Saves a JSON backup to a user-chosen location on the device.
+  ///
+  /// Uses Android's native Storage Access Framework "Save As" dialog on
+  /// Android, a native save dialog on desktop, and the app's Documents folder
+  /// on iOS. Returns `true` if saved, `false` if the user cancelled.
+  Future<bool> saveBackupToDevice() async {
     final now = DateTime.now();
     final json = await createBackupJson(now: now);
     final stamp = DateFormat('yyyy-MM-dd').format(now);
     final suggestedName = 'habit_tracker_backup_$stamp.json';
+
+    if (Platform.isAndroid) {
+      final saved = await _fileSaverChannel.invokeMethod<bool>(
+        'saveFile',
+        <String, String>{
+          'fileName': suggestedName,
+          'mimeType': 'application/json',
+          'content': json,
+        },
+      );
+      return saved ?? false;
+    }
 
     if (Platform.isLinux || Platform.isMacOS || Platform.isWindows) {
       final location = await getSaveLocation(
@@ -473,6 +491,19 @@ class BackupService {
       return true;
     }
 
+    final docsDir = await getApplicationDocumentsDirectory();
+    final targetFile = File(p.join(docsDir.path, suggestedName));
+    await targetFile.writeAsString(json);
+    return true;
+  }
+
+  /// Opens the OS share sheet with a temporary JSON backup file.
+  Future<bool> shareBackup() async {
+    final now = DateTime.now();
+    final json = await createBackupJson(now: now);
+    final stamp = DateFormat('yyyy-MM-dd').format(now);
+    final suggestedName = 'habit_tracker_backup_$stamp.json';
+
     final tempDir = await getTemporaryDirectory();
     final tempFile = File(p.join(tempDir.path, suggestedName));
     await tempFile.writeAsString(json);
@@ -482,6 +513,9 @@ class BackupService {
     );
     return true;
   }
+
+  /// Exports a JSON backup directly to a user-chosen file on the device.
+  Future<bool> exportToUserFile() => saveBackupToDevice();
 
   /// Opens the native file picker and parses the selected JSON backup, or
   /// returns `null` if the user dismissed the picker.
