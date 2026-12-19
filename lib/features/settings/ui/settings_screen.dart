@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:habit_tracker/core/di/dependency_injection.dart';
-import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/helpers/constants.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
