@@ -8,13 +8,12 @@ Habit Tracker is a cross-platform Flutter application for **mobile** (Android, i
 
 ## Key Capabilities
 
-- **Today View** — Fast, one-tap daily check-ins with live streak badges and progress tracking for habits scheduled today.
-- **Flexible Weekly Scheduling** — Create, edit, archive, restore, and delete habits with daily or custom day-of-week schedules, 12 habit colors, and instant search across all 2,231 Material icons.
-- **Schedule-Aware Streaks & History** — Current and longest streak calculations that respect rest days and Daylight Saving Time transitions, paired with a 12-week calendar heatmap.
-- **Insights** — Scheduled completion rates over 7, 30, and 90 days alongside a 12-week multi-habit activity heatmap.
-- **Local Reminders** — Global daily check-in reminders and per-habit weekday-scheduled notifications without external push servers.
-- **Appearance & Calendar Preferences** — System, Light, and Dark themes, 7 brand accent colors, and configurable first day of the week (Monday, Sunday, or Saturday).
-- **Portable JSON Backup** — Export and import all habits, completions, and settings offline with validated **Merge** or **Replace** modes.
+- **Today View** — Fast, one-tap daily check-ins separated into **To do** and **Completed** sections with live counts, streak badges, and a 30-day calendar mini heatmap.
+- **Flexible Weekly Scheduling** — Create, edit, archive, restore, and delete habits with daily or custom day-of-week schedules, 18 habit colors, and instant search across all 2,231 Material icons.
+- **Schedule-Aware Streaks & History** — Current and longest streak calculations that respect rest days and Daylight Saving Time transitions, paired with a scrollable habit heatmap (`6 months`, `Full`, or `Custom` range).
+- **Local Reminders** — Per-habit weekday-scheduled notifications (24-hour `HH:mm` clock) without external push servers.
+- **Appearance & Calendar Preferences** — System, Light, and Obsidian Dark themes with Royal Violet branding, configurable first day of the week (`Sat`, `Sun`, or `Mon`), and customizable weekend days that update `Weekdays` / `Weekends` presets app-wide.
+- **Portable JSON Backup** — Export (save to device or share) and import all habits, completions, and settings offline with validated **Merge** or **Replace** modes.
 - **Accessible & Keyboard-Friendly** — Screen-reader semantics, 48×48dp touch targets, reduced-motion support, adaptive navigation rail on desktop, and keyboard shortcuts.
 
 ---
@@ -30,6 +29,9 @@ Pre-built release packages (with `SHA256SUMS.txt` checksums) are published autom
 | **Windows (x64)** | `habit-tracker-vX.Y.Z-windows-x64.zip` |
 | **macOS** | `habit-tracker-vX.Y.Z-macos.zip` |
 | **iOS** | Build from source via Xcode (`flutter build ios`) |
+
+> **Why is there no pre-built iOS download?**  
+> Unlike Android, Linux, Windows, and macOS, iOS refuses to install unsigned apps directly. Automated unsigned builds (`--no-codesign`) require users to sideload and re-sign them (which expires every 7 days on a free Apple ID), while distributing a signed `.ipa` or TestFlight/App Store build requires a paid Apple Developer Program account ($99/year). iOS users can build and sign the app locally from source using Xcode.
 
 ---
 
@@ -77,7 +79,7 @@ UI widgets never access SQLite or platform plugins directly; repositories and se
 | **get_it** | Lightweight service locator for wiring database instances, repositories, schedulers, and routing at startup. |
 | **go_router** | Declarative typed routes (`AppRoutes`) with `StatefulShellRoute.indexedStack` for adaptive mobile/desktop navigation. |
 | **freezed** | Immutable state and result unions with exhaustive pattern matching. |
-| **flutter_local_notifications** | On-device daily and weekday-scheduled reminders without remote push infrastructure. |
+| **flutter_local_notifications** | On-device per-habit weekday-scheduled reminders without remote push infrastructure. |
 | **file_selector / share_plus** | Native OS file dialogs and share sheets for portable JSON backup export and import. |
 | **Dio (optional)** | Isolated in `core/networking/` for optional future self-hosted sync; not registered in DI for offline operation. |
 
@@ -107,8 +109,8 @@ habit_tracker/
 │   │   ├── splash/               # Animated launch screen
 │   │   ├── home/                 # Adaptive 3-tab shell & keyboard shortcuts
 │   │   ├── today/                # Daily check-in screen, To do/Completed & mini day grid
-│   │   ├── habits/               # Habit CRUD, schedules, detail & 12-week heatmap
-│   │   └── settings/             # Theme, week start, reminders & JSON backup
+│   │   ├── habits/               # Habit CRUD, schedules, detail & activity heatmap
+│   │   └── settings/             # Theme, calendar preferences & JSON backup
 │   ├── main.dart                 # App entry point, offline font lock & DI init
 │   └── my_app.dart               # Root MaterialApp.router widget
 ├── tool/
@@ -121,7 +123,7 @@ habit_tracker/
 
 ## Design System
 
-- **Palette:** **Royal Violet & Ink** — rich violet primary (`#7C3AED`), calm neutral-violet light surfaces and deep ink dark surfaces, warm gold/coral accents for active streaks, plus 7 selectable app-wide accents.
+- **Palette:** **Royal Violet & Ink** — rich violet primary (`#7C3AED`), calm light surfaces, and a crisp obsidian dark mode (`#0B0B10` canvas, `#14141D` cards), with warm coral/amber accents for active streaks.
 - **Typography:** Plus Jakarta Sans (SIL Open Font License 1.1).
 
 ---
