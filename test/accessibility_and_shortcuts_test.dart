@@ -99,12 +99,6 @@ void main() {
       await tester.tap(find.text('Settings'));
       await pumpFrames(tester);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-      final accentSwatch = find.bySemanticsLabel('Royal Violet theme accent');
-      expect(accentSwatch, findsOneWidget);
-      final accentSize = tester.getSize(accentSwatch);
-      expect(accentSize.width, greaterThanOrEqualTo(48));
-      expect(accentSize.height, greaterThanOrEqualTo(48));
     } finally {
       semanticsHandle.dispose();
     }
@@ -122,16 +116,16 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await pumpFrames(tester);
 
-    // Ctrl+3 -> Insights tab
+    // Ctrl+2 -> Habits tab
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await pumpFrames(tester);
-    expect(find.text('No insights yet'), findsOneWidget);
+    expect(find.text('Create your first routine'), findsOneWidget);
 
-    // Ctrl+4 -> Settings tab
+    // Ctrl+3 -> Settings tab
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await pumpFrames(tester);
     expect(find.text('Appearance'), findsOneWidget);

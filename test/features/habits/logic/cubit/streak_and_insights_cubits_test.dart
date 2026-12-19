@@ -6,7 +6,6 @@ import 'package:habit_tracker/features/habits/data/models/schedule.dart';
 import 'package:habit_tracker/features/habits/data/repos/completion_repository.dart';
 import 'package:habit_tracker/features/habits/data/repos/habit_repository.dart';
 import 'package:habit_tracker/features/habits/logic/cubit/habit_detail_cubit.dart';
-import 'package:habit_tracker/features/insights/logic/cubit/insights_cubit.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
 
 void main() {
@@ -67,14 +66,14 @@ void main() {
       expect(afterCheckIn.stats.totalCompletions, 3);
 
       await cubit.delete();
-      final afterDelete = await cubit.stream
-          .firstWhere((s) => s is HabitDetailNotFound);
+      final afterDelete =
+          await cubit.stream.firstWhere((s) => s is HabitDetailNotFound);
       expect(afterDelete, isA<HabitDetailNotFound>());
     });
   });
 
-  group('InsightsCubit & TodayCubit live streaks', () {
-    test('aggregates completion rates and updates Today streak live', () async {
+  group('TodayCubit live streaks & mini day grid', () {
+    test('updates Today streak and 7-day strip live on toggle', () async {
       final today = DateTime(2026, 12, 13, 10, 0);
       final id = await habitRepo.createHabit(
         name: 'Stretch',
@@ -87,32 +86,20 @@ void main() {
         completionRepo,
         clock: () => today,
       )..watchToday();
-      final insightsCubit = InsightsCubit(
-        habitRepo,
-        completionRepo,
-        clock: () => today,
-      )..watchInsights();
       addTearDown(todayCubit.close);
-      addTearDown(insightsCubit.close);
 
       final todayBefore = await todayCubit.stream
           .firstWhere((s) => s is TodayLoaded) as TodayLoaded;
       expect(todayBefore.habits.single.currentStreak, 1);
+      expect(todayBefore.habits.single.recentDays, hasLength(30));
 
-      final insightsFuture = insightsCubit.stream.firstWhere(
-        (s) => s is InsightsLoaded && s.insights.bestActiveStreak == 2,
-      );
       await todayCubit.toggleCompletion(id);
 
       final todayAfter = await todayCubit.stream.firstWhere(
         (s) => s is TodayLoaded && s.habits.single.isCompleted,
       ) as TodayLoaded;
       expect(todayAfter.habits.single.currentStreak, 2);
-
-      final insightsLoaded = await insightsFuture as InsightsLoaded;
-      expect(insightsLoaded.hasActiveHabits, isTrue);
-      expect(insightsLoaded.insights.totalCompletions, 2);
-      expect(insightsLoaded.insights.heatmapWeeks, hasLength(12));
+      expect(todayAfter.habits.single.recentDays.last.isToday, isTrue);
     });
   });
 }

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_tracker/core/database/app_database.dart';
 import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
 import 'package:habit_tracker/core/global_fuctionality/data/repos/settings_repository.dart';
-import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/reminders/reminder_scheduler.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 import 'package:habit_tracker/features/habits/data/models/schedule.dart';
@@ -15,8 +14,6 @@ import 'package:habit_tracker/features/settings/data/backup_service.dart';
 
 class _RecordingReminderScheduler implements ReminderScheduler {
   bool grantPermission = true;
-  int? dailyScheduledMinutes;
-  int dailyCancelCount = 0;
   final List<int> syncedHabitIds = [];
   final List<int> cancelledHabitIds = [];
   int syncAllCount = 0;
@@ -26,17 +23,6 @@ class _RecordingReminderScheduler implements ReminderScheduler {
 
   @override
   Future<bool> requestPermission() async => grantPermission;
-
-  @override
-  Future<void> scheduleDailyOverview({required int minutes}) async {
-    dailyScheduledMinutes = minutes;
-  }
-
-  @override
-  Future<void> cancelDailyOverview() async {
-    dailyScheduledMinutes = null;
-    dailyCancelCount += 1;
-  }
 
   @override
   Future<void> syncHabitReminder(Habit habit) async {
@@ -68,13 +54,26 @@ void main() {
 
       final fallback = AppPreferences.fromMap(const {
         SettingKeys.themeMode: 'invalid',
-        SettingKeys.accentColor: '999',
         SettingKeys.firstDayOfWeek: '3',
-        SettingKeys.dailyReminderMinutes: '9999',
       });
       expect(fallback.themeMode, ThemeMode.system);
-      expect(fallback.firstDayOfWeek, DateTime.monday);
-      expect(fallback.dailyReminderMinutes, ReminderTime.defaultMinutes);
+      expect(fallback.firstDayOfWeek, DateTime.saturday);
+      expect(fallback.weekendMask, Schedule.weekends);
+
+      // Custom Friday + Saturday weekend dynamically derives Sun–Thu weekdays.
+      final friSat = Schedule.fromDays([DateTime.friday, DateTime.saturday]);
+      final customPrefs = AppPreferences.fromMap({
+        SettingKeys.weekendMask: '$friSat',
+      });
+      expect(customPrefs.weekendMask, friSat);
+      expect(
+        Schedule.label(customPrefs.weekendMask, weekendMask: friSat),
+        'Weekends',
+      );
+      expect(
+        Schedule.label(customPrefs.weekdaysMask, weekendMask: friSat),
+        'Weekdays',
+      );
     });
 
     test('orders weekdays and heatmap rows from Sunday or Saturday', () {
@@ -98,15 +97,9 @@ void main() {
       expect(weeks.first.last.date.weekday, DateTime.saturday);
     });
 
-    test('computes next future daily and weekly reminder occurrences', () {
+    test('computes next future weekly reminder occurrences', () {
       // Monday 2026-12-14 at 10:00
       final now = DateTime(2026, 12, 14, 10, 0);
-
-      // 09:00 already passed today -> tomorrow 09:00
-      expect(
-        ReminderIds.nextDailyOccurrence(now: now, hour: 9, minute: 0),
-        DateTime(2026, 12, 15, 9, 0),
-      );
 
       // Monday 09:00 already passed -> next Monday (Dec 21) at 09:00
       expect(
@@ -153,25 +146,7 @@ void main() {
       await db.close();
     });
 
-    test('AppPreferencesCubit respects permission grant/denial and syncs habit '
-        'reminders on lifecycle changes', () async {
-      final cubit = AppPreferencesCubit(
-        settingsRepo,
-        reminderScheduler: scheduler,
-      )..watchPreferences();
-      addTearDown(cubit.close);
-
-      scheduler.grantPermission = false;
-      expect(await cubit.setDailyReminderEnabled(true), isFalse);
-      expect(scheduler.dailyScheduledMinutes, isNull);
-
-      scheduler.grantPermission = true;
-      expect(await cubit.setDailyReminderEnabled(true), isTrue);
-      expect(scheduler.dailyScheduledMinutes, ReminderTime.defaultMinutes);
-
-      await cubit.setDailyReminderMinutes(7 * 60 + 45);
-      expect(scheduler.dailyScheduledMinutes, 465);
-
+    test('syncs and cancels habit reminders on lifecycle changes', () async {
       final id = await habitRepo.createHabit(
         name: 'Stretch',
         reminderMinutes: 8 * 60,

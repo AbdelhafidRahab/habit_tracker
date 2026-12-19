@@ -80,24 +80,27 @@ void main() {
     await tester.tap(find.text('Create habit').last);
     await pumpFrames(tester);
 
-    // Back on Today view with 0 of 1 completed.
+    // Back on Today view with 0 of 1 completed under "To do".
     expect(find.text('Drink water'), findsOneWidget);
     expect(find.text('0 of 1 completed'), findsOneWidget);
+    expect(find.text('To do'), findsOneWidget);
 
-    // One-tap check-in.
+    // One-tap check-in moves habit to "Completed".
     await tester.tap(find.text('Drink water'));
     await pumpFrames(tester);
     expect(find.text('All habits completed!'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
 
-    // Undo same day.
+    // Undo same day moves habit back to "To do".
     await tester.tap(find.text('Drink water'));
     await pumpFrames(tester);
     expect(find.text('0 of 1 completed'), findsOneWidget);
+    expect(find.text('To do'), findsOneWidget);
 
     await unmountApp(tester);
   });
 
-  testWidgets('displays habit detail heatmap, streaks, and Insights tab',
+  testWidgets('displays habit detail heatmap and streaks from Habits tab',
       (WidgetTester tester) async {
     await setupDependencyInjection(
       database: db,
@@ -125,22 +128,11 @@ void main() {
 
     expect(find.text('Current streak'), findsOneWidget);
     expect(find.text('Longest streak'), findsOneWidget);
-    expect(find.text('Last 12 weeks'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('7 days'), 200);
-    expect(find.text('7 days'), findsOneWidget);
-    expect(find.text('30 days'), findsOneWidget);
-    expect(find.text('90 days'), findsOneWidget);
-
-    // Return to shell and open Insights tab.
-    await tester.pageBack();
-    await pumpFrames(tester);
-    await tester.tap(find.text('Insights'));
-    await pumpFrames(tester);
-
-    expect(find.text('Best active streak'), findsOneWidget);
-    expect(find.text('Activity · Last 12 weeks'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Habits breakdown'), 200);
-    expect(find.text('Habits breakdown'), findsOneWidget);
+    expect(find.text('Total done'), findsOneWidget);
+    expect(find.text('Last 6 months'), findsOneWidget);
+    expect(find.text('6 months'), findsOneWidget);
+    expect(find.text('Full'), findsOneWidget);
+    expect(find.text('Custom'), findsOneWidget);
 
     await unmountApp(tester);
   });
@@ -175,19 +167,19 @@ void main() {
     );
 
     // Switch first day of week to Sunday.
-    await tester.tap(find.text('Sunday'));
+    await tester.tap(find.text('Sun'));
     await pumpFrames(tester);
     expect(
       await getIt<SettingsRepository>().get(SettingKeys.firstDayOfWeek),
       '${DateTime.sunday}',
     );
 
-    // Scroll to backup & reminder controls and verify they render.
+    // Scroll to backup controls and verify they render without daily reminder.
     await tester.scrollUntilVisible(
       find.text('Export backup (JSON)'),
       200,
     );
-    expect(find.text('Daily check-in reminder'), findsOneWidget);
+    expect(find.text('Daily check-in reminder'), findsNothing);
     expect(find.text('Export backup (JSON)'), findsOneWidget);
     expect(find.text('Import backup (JSON)'), findsOneWidget);
 

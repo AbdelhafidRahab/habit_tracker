@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -18,12 +19,6 @@ abstract interface class ReminderScheduler {
   /// Returns `true` when notifications are permitted (or no prompt is needed).
   Future<bool> requestPermission();
 
-  /// Schedules a recurring daily check-in reminder at [minutes] past midnight.
-  Future<void> scheduleDailyOverview({required int minutes});
-
-  /// Cancels the recurring daily check-in reminder.
-  Future<void> cancelDailyOverview();
-
   /// Reconciles weekly notifications for [habit] according to its schedule,
   /// archive state, and `reminderMinutes`.
   Future<void> syncHabitReminder(Habit habit);
@@ -31,7 +26,7 @@ abstract interface class ReminderScheduler {
   /// Cancels all scheduled weekday notifications for [habitId].
   Future<void> cancelHabitReminder(int habitId);
 
-  /// Reconciles the global daily reminder and all [habits] reminders.
+  /// Reconciles all [habits] reminders (and cancels any legacy daily alert).
   Future<void> syncAll({
     required AppPreferences preferences,
     required List<Habit> habits,
@@ -49,12 +44,6 @@ final class NoopReminderScheduler implements ReminderScheduler {
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<void> scheduleDailyOverview({required int minutes}) async {}
-
-  @override
-  Future<void> cancelDailyOverview() async {}
-
-  @override
   Future<void> syncHabitReminder(Habit habit) async {}
 
   @override
@@ -69,24 +58,13 @@ final class NoopReminderScheduler implements ReminderScheduler {
 
 /// Deterministic notification ID helpers exposed for unit testing.
 abstract final class ReminderIds {
-  static const int dailyOverviewId = 1;
+  /// Former global daily overview notification ID, cancelled during startup sync
+  /// so upgrades never leave stale alerts behind.
+  static const int legacyDailyOverviewId = 1;
 
   /// Unique notification ID for [habitId] on [weekday] (`1` = Mon … `7` = Sun).
   static int forHabitWeekday(int habitId, int weekday) =>
       1000 + habitId * 10 + weekday;
-
-  /// Computes the next future local occurrence of [hour]:[minute].
-  static DateTime nextDailyOccurrence({
-    required DateTime now,
-    required int hour,
-    required int minute,
-  }) {
-    var candidate = DateTime(now.year, now.month, now.day, hour, minute);
-    if (!candidate.isAfter(now)) {
-      candidate = DateTime(now.year, now.month, now.day + 1, hour, minute);
-    }
-    return candidate;
-  }
 
   /// Computes the next future local occurrence of [weekday] (`1..7`) at
   /// [hour]:[minute].
@@ -126,7 +104,6 @@ final class FlutterLocalNotificationsScheduler implements ReminderScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
-  static const String _dailyChannelId = 'habit_tracker_daily';
   static const String _habitChannelId = 'habit_tracker_habits';
 
   bool get _supportsPluginInit =>
@@ -204,49 +181,6 @@ final class FlutterLocalNotificationsScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> scheduleDailyOverview({required int minutes}) async {
-    await initialize();
-    if (!_supportsZonedScheduling) return;
-
-    final hour = (minutes ~/ 60).clamp(0, 23);
-    final minute = (minutes % 60).clamp(0, 59);
-    final next = ReminderIds.nextDailyOccurrence(
-      now: DateTime.now(),
-      hour: hour,
-      minute: minute,
-    );
-
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _dailyChannelId,
-        'Daily Reminders',
-        channelDescription: 'Daily reminder to review and check off habits.',
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-      ),
-      iOS: DarwinNotificationDetails(),
-      macOS: DarwinNotificationDetails(),
-    );
-
-    await _plugin.zonedSchedule(
-      ReminderIds.dailyOverviewId,
-      'Habit Tracker',
-      'Take a moment to check off your habits for today.',
-      _toTzDateTime(next),
-      details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  }
-
-  @override
-  Future<void> cancelDailyOverview() async {
-    await initialize();
-    if (!_supportsPluginInit) return;
-    await _plugin.cancel(ReminderIds.dailyOverviewId);
-  }
-
-  @override
   Future<void> syncHabitReminder(Habit habit) async {
     await initialize();
     await cancelHabitReminder(habit.id);
@@ -259,31 +193,60 @@ final class FlutterLocalNotificationsScheduler implements ReminderScheduler {
 
     final hour = (minutes ~/ 60).clamp(0, 23);
     final minute = (minutes % 60).clamp(0, 59);
+    final timeLabel = ReminderTime.format(minutes);
     final now = DateTime.now();
 
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _habitChannelId,
-        'Habit Reminders',
-        channelDescription: 'Scheduled reminders for individual habits.',
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-      iOS: DarwinNotificationDetails(),
-      macOS: DarwinNotificationDetails(),
-    );
-
     for (final weekday in Schedule.activeDays(habit.scheduleMask)) {
+      final dayLabel = WeekdayOrder.fullName(weekday);
+      final body = 'Scheduled for $timeLabel · $dayLabel — tap to check in.';
       final next = ReminderIds.nextWeeklyOccurrence(
         now: now,
         weekday: weekday,
         hour: hour,
         minute: minute,
       );
+
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _habitChannelId,
+          'Habit Reminders',
+          channelDescription: 'Scheduled reminders for individual habits.',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.public,
+          color: Color(habit.color),
+          subText: 'Habit Reminder',
+          ticker: '${habit.name} — $timeLabel',
+          when: next.millisecondsSinceEpoch,
+          showWhen: true,
+          autoCancel: true,
+          playSound: true,
+          enableVibration: true,
+          styleInformation: BigTextStyleInformation(
+            body,
+            contentTitle: habit.name,
+            summaryText: 'Habit Reminder · $timeLabel',
+          ),
+        ),
+        iOS: DarwinNotificationDetails(
+          subtitle: 'Habit Reminder · $timeLabel',
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+        macOS: DarwinNotificationDetails(
+          subtitle: 'Habit Reminder · $timeLabel',
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      );
+
       await _plugin.zonedSchedule(
         ReminderIds.forHabitWeekday(habit.id, weekday),
         habit.name,
-        'Time for your scheduled habit.',
+        body,
         _toTzDateTime(next),
         details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -309,10 +272,8 @@ final class FlutterLocalNotificationsScheduler implements ReminderScheduler {
     required List<Habit> habits,
   }) async {
     await initialize();
-    if (preferences.dailyReminderEnabled) {
-      await scheduleDailyOverview(minutes: preferences.dailyReminderMinutes);
-    } else {
-      await cancelDailyOverview();
+    if (_supportsPluginInit) {
+      await _plugin.cancel(ReminderIds.legacyDailyOverviewId);
     }
     for (final habit in habits) {
       await syncHabitReminder(habit);

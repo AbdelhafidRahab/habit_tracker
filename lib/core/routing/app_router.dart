@@ -12,8 +12,6 @@ import 'package:habit_tracker/features/habits/ui/habit_detail_screen.dart';
 import 'package:habit_tracker/features/habits/ui/habit_form_screen.dart';
 import 'package:habit_tracker/features/habits/ui/habits_screen.dart';
 import 'package:habit_tracker/features/home/ui/home_screen.dart';
-import 'package:habit_tracker/features/insights/logic/cubit/insights_cubit.dart';
-import 'package:habit_tracker/features/insights/ui/insights_screen.dart';
 import 'package:habit_tracker/features/settings/ui/settings_screen.dart';
 import 'package:habit_tracker/features/splash/ui/splash_screen.dart';
 import 'package:habit_tracker/features/today/logic/cubit/today_cubit.dart';
@@ -56,17 +54,6 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.splash}) {
                     param1: HabitListFilter.active,
                   )..watchHabits(),
                   child: const HabitsScreen(),
-                ),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.insights,
-                builder: (context, state) => BlocProvider<InsightsCubit>(
-                  create: (_) => getIt<InsightsCubit>()..watchInsights(),
-                  child: const InsightsScreen(),
                 ),
               ),
             ],

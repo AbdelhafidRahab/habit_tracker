@@ -59,11 +59,17 @@ abstract final class Schedule {
   }
 
   /// Human-readable label for a schedule mask (e.g. "Every day", "Weekdays",
-  /// "Mon, Wed, Fri").
-  static String label(int mask) {
+  /// "Mon, Wed, Fri"). Pass [weekendMask] to honor custom weekend settings.
+  static String label(int mask, {int weekendMask = weekends}) {
     if (mask == everyDay) return 'Every day';
-    if (mask == weekdays) return 'Weekdays';
-    if (mask == weekends) return 'Weekends';
+    final effectiveWeekdays = everyDay & ~weekendMask;
+    if (weekendMask > 0 && weekendMask < everyDay) {
+      if (mask == effectiveWeekdays) return 'Weekdays';
+      if (mask == weekendMask) return 'Weekends';
+    } else {
+      if (mask == weekdays) return 'Weekdays';
+      if (mask == weekends) return 'Weekends';
+    }
 
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final active = activeDays(mask);

@@ -21,132 +21,82 @@ abstract final class AppRadii {
   static const double pill = 999;
 }
 
-/// Central [ThemeData] — Plus Jakarta Sans with harmonized light and dark
-/// palettes derived dynamically from the chosen brand accent color.
+/// Central [ThemeData] — Plus Jakarta Sans with the fixed Royal Violet brand
+/// palette across crisp Light and Dark modes.
 abstract final class AppTheme {
-  static const int defaultAccent = 0xFF7C3AED;
-
-  /// Curated app-wide theme accent options.
-  static const List<int> accentChoices = [
-    defaultAccent, // Royal Violet
-    0xFF4F46E5, // Electric Indigo
-    0xFF2563EB, // Cobalt Blue
-    0xFF0284C7, // Sky Blue
-    0xFF0E8A7E, // Teal
-    0xFF1B7A4E, // Emerald
-    0xFF15803D, // Forest
-    0xFFE11D48, // Rose
-    0xFFE85D4C, // Sunset Coral
-    0xFFEA580C, // Tangerine
-    0xFFD97706, // Amber
-    0xFF475569, // Slate
-  ];
-
-  static ThemeData light({int accentArgb = defaultAccent}) {
-    final accent = Color(accentArgb);
-    final hue = HSLColor.fromColor(accent).hue;
-
-    // Derive crisp, accent-harmonized light surfaces & ink tokens.
-    final scaffoldBackground =
-        HSLColor.fromAHSL(1, hue, 0.24, 0.965).toColor();
-    final surface = Colors.white;
-    final onSurface = HSLColor.fromAHSL(1, hue, 0.28, 0.11).toColor();
-    final onSurfaceVariant = HSLColor.fromAHSL(1, hue, 0.16, 0.36).toColor();
-    final mutedText = HSLColor.fromAHSL(1, hue, 0.14, 0.56).toColor();
-    final outline = HSLColor.fromAHSL(1, hue, 0.22, 0.89).toColor();
-    final outlineVariant = HSLColor.fromAHSL(1, hue, 0.22, 0.80).toColor();
-    final primary = HSLColor.fromColor(accent)
-        .withLightness(HSLColor.fromColor(accent).lightness.clamp(0.38, 0.54))
-        .toColor();
-    final primaryContainer = HSLColor.fromAHSL(1, hue, 0.65, 0.93).toColor();
-    final onPrimaryContainer = HSLColor.fromAHSL(1, hue, 0.55, 0.22).toColor();
-
-    final colorScheme = ColorScheme(
+  static ThemeData light() {
+    const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: primary,
+      primary: AppColors.primary,
       onPrimary: Colors.white,
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: onPrimaryContainer,
+      primaryContainer: AppColors.primaryTint,
+      onPrimaryContainer: AppColors.primaryDark,
       secondary: AppColors.coral,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.coralTint,
-      onSecondaryContainer: onSurface,
+      onSecondaryContainer: AppColors.ink,
       tertiary: AppColors.amber,
       onTertiary: Colors.white,
       error: AppColors.error,
       onError: Colors.white,
-      surface: surface,
-      onSurface: onSurface,
-      onSurfaceVariant: onSurfaceVariant,
-      outline: outline,
-      outlineVariant: outlineVariant,
+      surface: AppColors.surface,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      outline: AppColors.border,
+      outlineVariant: AppColors.borderStrong,
       surfaceTint: Colors.transparent,
     );
 
     return _buildTheme(
       colorScheme: colorScheme,
-      scaffoldBackground: scaffoldBackground,
-      mutedText: mutedText,
-      snackBackground: surface,
-      snackForeground: onSurface,
+      scaffoldBackground: AppColors.background,
+      navBarBackground: AppColors.surface,
+      inputFill: AppColors.surface,
+      mutedText: AppColors.textMuted,
+      snackBackground: AppColors.surface,
+      snackForeground: AppColors.textPrimary,
     );
   }
 
-  static ThemeData dark({int accentArgb = defaultAccent}) {
-    final accent = Color(accentArgb);
-    final hsl = HSLColor.fromColor(accent);
-    final hue = hsl.hue;
-
-    // Derive rich, deep accent-harmonized dark surfaces with strong contrast.
-    final scaffoldBackground =
-        HSLColor.fromAHSL(1, hue, 0.22, 0.07).toColor();
-    final surface = HSLColor.fromAHSL(1, hue, 0.20, 0.115).toColor();
-    final onSurface = HSLColor.fromAHSL(1, hue, 0.22, 0.94).toColor();
-    final onSurfaceVariant = HSLColor.fromAHSL(1, hue, 0.16, 0.71).toColor();
-    final mutedText = HSLColor.fromAHSL(1, hue, 0.13, 0.52).toColor();
-    final outline = HSLColor.fromAHSL(1, hue, 0.20, 0.20).toColor();
-    final outlineVariant = HSLColor.fromAHSL(1, hue, 0.22, 0.29).toColor();
-    final primary = hsl
-        .withSaturation((hsl.saturation + 0.05).clamp(0.55, 0.90))
-        .withLightness((hsl.lightness + 0.16).clamp(0.58, 0.74))
-        .toColor();
-    final primaryContainer = HSLColor.fromAHSL(1, hue, 0.42, 0.21).toColor();
-    final onPrimaryContainer = HSLColor.fromAHSL(1, hue, 0.65, 0.88).toColor();
-
-    final colorScheme = ColorScheme(
+  static ThemeData dark() {
+    const colorScheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: primary,
-      onPrimary: scaffoldBackground,
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: onPrimaryContainer,
+      primary: AppColors.primaryOnDark,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.primaryContainerDark,
+      onPrimaryContainer: Color(0xFFDDD6FE),
       secondary: AppColors.coral,
       onSecondary: Colors.white,
-      secondaryContainer: AppColors.coral.withValues(alpha: 0.22),
-      onSecondaryContainer: onSurface,
+      secondaryContainer: Color(0xFF3A1D1B),
+      onSecondaryContainer: AppColors.darkTextPrimary,
       tertiary: AppColors.amber,
-      onTertiary: scaffoldBackground,
-      error: const Color(0xFFEF7A70),
-      onError: scaffoldBackground,
-      surface: surface,
-      onSurface: onSurface,
-      onSurfaceVariant: onSurfaceVariant,
-      outline: outline,
-      outlineVariant: outlineVariant,
+      onTertiary: AppColors.darkBackground,
+      error: AppColors.errorDark,
+      onError: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      onSurface: AppColors.darkTextPrimary,
+      onSurfaceVariant: AppColors.darkTextSecondary,
+      outline: AppColors.darkBorder,
+      outlineVariant: AppColors.darkBorderStrong,
       surfaceTint: Colors.transparent,
     );
 
     return _buildTheme(
       colorScheme: colorScheme,
-      scaffoldBackground: scaffoldBackground,
-      mutedText: mutedText,
-      snackBackground: Color.lerp(surface, primary, 0.14)!,
-      snackForeground: onSurface,
+      scaffoldBackground: AppColors.darkBackground,
+      navBarBackground: AppColors.darkNavBar,
+      inputFill: AppColors.darkSurfaceElevated,
+      mutedText: AppColors.darkTextMuted,
+      snackBackground: AppColors.darkSurfaceElevated,
+      snackForeground: AppColors.darkTextPrimary,
     );
   }
 
   static ThemeData _buildTheme({
     required ColorScheme colorScheme,
     required Color scaffoldBackground,
+    required Color navBarBackground,
+    required Color inputFill,
     required Color mutedText,
     required Color snackBackground,
     required Color snackForeground,
@@ -180,7 +130,7 @@ abstract final class AppTheme {
         iconTheme: IconThemeData(color: colorScheme.onSurface),
         shape: Border(
           bottom: BorderSide(
-            color: colorScheme.outline.withValues(alpha: 0.6),
+            color: colorScheme.outline.withValues(alpha: 0.7),
           ),
         ),
       ),
@@ -201,7 +151,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surface,
+        fillColor: inputFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: 14,
@@ -247,7 +197,7 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: navBarBackground,
         indicatorColor: colorScheme.primaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -282,7 +232,7 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
           side: BorderSide(
-            color: colorScheme.primary.withValues(alpha: 0.35),
+            color: colorScheme.primary.withValues(alpha: 0.45),
           ),
         ),
       ),

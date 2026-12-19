@@ -38,7 +38,7 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
   Habit? _habit;
   bool _hasHabitEmission = false;
   List<Completion>? _completions;
-  int _firstDayOfWeek = DateTime.monday;
+  int _firstDayOfWeek = WeekdayOrder.defaultFirstDay;
 
   /// Starts (or restarts) watching [habitId] and its completion history.
   void watchHabit(int habitId) {
@@ -78,7 +78,7 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
           _firstDayOfWeek = parsed != null &&
                   WeekdayOrder.supportedFirstDays.contains(parsed)
               ? parsed
-              : DateTime.monday;
+              : WeekdayOrder.defaultFirstDay;
           _emitIfReady();
         },
         onError: _onStreamError,
@@ -132,13 +132,22 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
     final completions = _completions;
     if (completions == null) return;
 
+    final completedDays = {
+      for (final c in completions) StreakCalculator.normalizeDate(c.date),
+    };
     final stats = StreakCalculator.computeHabitStats(
       habit: habit,
       completions: completions,
       today: _today(),
       firstDayOfWeek: _firstDayOfWeek,
     );
-    emit(HabitDetailState.loaded(habit: habit, stats: stats));
+    emit(
+      HabitDetailState.loaded(
+        habit: habit,
+        stats: stats,
+        completedDays: completedDays,
+      ),
+    );
   }
 
   void _onStreamError(Object error, StackTrace stackTrace) {

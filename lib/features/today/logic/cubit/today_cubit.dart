@@ -13,10 +13,8 @@ part 'today_state.dart';
 part 'today_cubit.freezed.dart';
 
 /// Presents the habits scheduled for the current day, their completion status,
-/// and their live streak counts, and handles one-tap check-ins.
-///
-/// Combines two reactive sources — active habits and completions — so the view
-/// updates automatically whenever either changes.
+/// live streak counts, and recent 7-day activity strips, and handles one-tap
+/// check-ins.
 class TodayCubit extends Cubit<TodayState> {
   TodayCubit(
     this._habitRepository,
@@ -106,11 +104,13 @@ class TodayCubit extends Cubit<TodayState> {
         completionDates: days,
         today: date,
       );
+      final recentDays = _buildRecentDays(habit, days, date);
       scheduled.add(
         TodayHabit(
           habit: habit,
           isCompleted: days.contains(date),
           currentStreak: streaks.current,
+          recentDays: recentDays,
         ),
       );
     }
@@ -121,6 +121,57 @@ class TodayCubit extends Cubit<TodayState> {
         habits: scheduled,
         hasActiveHabits: habits.isNotEmpty,
       ),
+    );
+  }
+
+  /// Builds a rolling 30-day (1-month) history grid ending on [today].
+  List<HabitHeatmapCell> _buildRecentDays(
+    Habit habit,
+    Set<DateTime> completedDays,
+    DateTime today,
+  ) {
+    final createdDay = StreakCalculator.normalizeDate(habit.createdAt);
+    return [
+      for (var offset = -29; offset <= 0; offset++)
+        _buildDayCell(
+          date: StreakCalculator.addDays(today, offset),
+          scheduleMask: habit.scheduleMask,
+          completedDays: completedDays,
+          createdDay: createdDay,
+          today: today,
+        ),
+    ];
+  }
+
+  HabitHeatmapCell _buildDayCell({
+    required DateTime date,
+    required int scheduleMask,
+    required Set<DateTime> completedDays,
+    required DateTime createdDay,
+    required DateTime today,
+  }) {
+    final isToday = date == today;
+    if (completedDays.contains(date)) {
+      return HabitHeatmapCell(
+        date: date,
+        state: HeatmapCellState.completed,
+        isToday: isToday,
+      );
+    }
+    if (date.isBefore(createdDay)) {
+      return HabitHeatmapCell(
+        date: date,
+        state: HeatmapCellState.beforeCreation,
+        isToday: isToday,
+      );
+    }
+    final isScheduled = Schedule.isScheduledOn(scheduleMask, date.weekday);
+    return HabitHeatmapCell(
+      date: date,
+      state: isScheduled
+          ? HeatmapCellState.missed
+          : HeatmapCellState.unscheduled,
+      isToday: isToday,
     );
   }
 

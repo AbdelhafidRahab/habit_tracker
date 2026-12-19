@@ -7,23 +7,67 @@ import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferenc
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/features/habits/data/models/habit_stats.dart';
 
-/// 12-week calendar heatmap for a single habit, ordered from the week's first
-/// weekday row.
-class HabitHeatmapCard extends StatelessWidget {
+/// Calendar heatmap for a single habit displaying all 7 weekday letters, exact
+/// first-of-month labels, optional range selector chips, and horizontal
+/// scrolling for long history ranges.
+class HabitHeatmapCard extends StatefulWidget {
   const HabitHeatmapCard({
     super.key,
     required this.weeks,
     required this.accentColor,
+    this.title,
+    this.headerBottom,
   });
 
   final List<List<HabitHeatmapCell>> weeks;
   final Color accentColor;
+  final String? title;
+  final Widget? headerBottom;
 
+  @override
+  State<HabitHeatmapCard> createState() => _HabitHeatmapCardState();
+}
+
+class _HabitHeatmapCardState extends State<HabitHeatmapCard> {
   static const double _dayLabelWidth = 28;
   static const double _cellGap = 4;
 
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollToLatest();
+  }
+
+  @override
+  void didUpdateWidget(covariant HabitHeatmapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.weeks.length != widget.weeks.length) {
+      _scrollToLatest();
+    }
+  }
+
+  void _scrollToLatest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final max = _scrollController.position.maxScrollExtent;
+      if (max > 0) {
+        _scrollController.jumpTo(max);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final weeks = widget.weeks;
+    final accentColor = widget.accentColor;
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
@@ -33,8 +77,7 @@ class HabitHeatmapCard extends StatelessWidget {
         weeks.isNotEmpty && weeks.first.isNotEmpty
             ? weeks.first.first.date.weekday
             : DateTime.monday;
-    final rowLabels = _rowLabelsFor(firstWeekday);
-
+    final orderedWeekdays = WeekdayOrder.ordered(firstWeekday);
     final completedDaysCount = weeks
         .expand((col) => col)
         .where((cell) => cell.state == HeatmapCellState.completed)
@@ -46,160 +89,197 @@ class HabitHeatmapCard extends StatelessWidget {
           '$completedDaysCount completed days',
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: colorScheme.outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Last ${weeks.length} weeks',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          border: Border.all(color: colorScheme.outline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.title ?? 'Last ${weeks.length} weeks',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              _LegendItem(
-                color: accentColor,
-                borderColor: accentColor,
-                label: 'Done',
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _LegendItem(
-                color: accentColor.withValues(alpha: 0.14),
-                borderColor: accentColor.withValues(alpha: 0.45),
-                label: 'Missed',
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _LegendItem(
-                color: restFill,
-                borderColor: colorScheme.outline,
-                label: 'Rest',
-              ),
+                _LegendItem(
+                  color: accentColor,
+                  borderColor: accentColor,
+                  label: 'Done',
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _LegendItem(
+                  color: accentColor.withValues(alpha: 0.14),
+                  borderColor: accentColor.withValues(alpha: 0.45),
+                  label: 'Missed',
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _LegendItem(
+                  color: restFill,
+                  borderColor: colorScheme.outline,
+                  label: 'Rest',
+                ),
+              ],
+            ),
+            if (widget.headerBottom != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              widget.headerBottom!,
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cols = weeks.isEmpty ? 12 : weeks.length;
-              final available =
-                  constraints.maxWidth - _dayLabelWidth - AppSpacing.xs;
-              final rawSize = (available - _cellGap * (cols - 1)) / cols;
-              final cellSize = math.max(12.0, math.min(28.0, rawSize));
+            const SizedBox(height: AppSpacing.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = weeks.isEmpty ? 12 : weeks.length;
+                final available =
+                    constraints.maxWidth - _dayLabelWidth - AppSpacing.xs;
+                final fitAll = cols <= 14;
+                final cellSize = fitAll
+                    ? math.max(
+                        12.0,
+                        math.min(28.0, (available - _cellGap * (cols - 1)) / cols),
+                      )
+                    : 18.0;
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const SizedBox(width: _dayLabelWidth + AppSpacing.xs),
-                      for (var col = 0; col < weeks.length; col++) ...[
-                        if (col > 0) const SizedBox(width: _cellGap),
-                        SizedBox(
-                          width: cellSize,
-                          child: Text(
-                            monthLabels[col] ?? '',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.visible,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: 10,
+                final gridContent = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        for (var col = 0; col < weeks.length; col++) ...[
+                          if (col > 0) const SizedBox(width: _cellGap),
+                          SizedBox(
+                            width: cellSize,
+                            height: 14,
+                            child: OverflowBox(
+                              alignment: Alignment.centerLeft,
+                              minWidth: 0,
+                              maxWidth: 44,
+                              child: Text(
+                                monthLabels[col] ?? '',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: _dayLabelWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (var row = 0; row < 7; row++) ...[
-                              if (row > 0) const SizedBox(height: _cellGap),
-                              SizedBox(
-                                height: cellSize,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    rowLabels[row],
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: 10,
-                                    ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var col = 0; col < weeks.length; col++) ...[
+                          if (col > 0) const SizedBox(width: _cellGap),
+                          Column(
+                            children: [
+                              for (var row = 0; row < 7; row++) ...[
+                                if (row > 0) const SizedBox(height: _cellGap),
+                                _HabitHeatmapCellBox(
+                                  cell: weeks[col][row],
+                                  size: cellSize,
+                                  accentColor: accentColor,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                );
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: _dayLabelWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 14 + AppSpacing.xs),
+                          for (var row = 0; row < 7; row++) ...[
+                            if (row > 0) const SizedBox(height: _cellGap),
+                            SizedBox(
+                              height: cellSize,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  WeekdayOrder.shortName(orderedWeekdays[row]),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ],
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: AppSpacing.xs),
-                      for (var col = 0; col < weeks.length; col++) ...[
-                        if (col > 0) const SizedBox(width: _cellGap),
-                        Column(
-                          children: [
-                            for (var row = 0; row < 7; row++) ...[
-                              if (row > 0) const SizedBox(height: _cellGap),
-                              _HabitHeatmapCellBox(
-                                cell: weeks[col][row],
-                                size: cellSize,
-                                accentColor: accentColor,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: fitAll
+                          ? gridContent
+                          : Scrollbar(
+                              controller: _scrollController,
+                              thumbVisibility: true,
+                              thickness: 4,
+                              radius: const Radius.circular(AppRadii.pill),
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: SingleChildScrollView(
+                                  controller: _scrollController,
+                                  scrollDirection: Axis.horizontal,
+                                  child: gridContent,
+                                ),
                               ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
-  static List<String> _rowLabelsFor(int firstDayOfWeek) {
-    final ordered = WeekdayOrder.ordered(firstDayOfWeek);
-    return [
-      for (var i = 0; i < 7; i++)
-        i.isEven ? WeekdayOrder.initial(ordered[i]) : '',
-    ];
-  }
-
+  /// Places each short month name **exactly** on the first column containing
+  /// the 1st of that month. Also labels column 0 when column 1 does not start
+  /// a new month so the leading edge always has context.
   static List<String?> _computeMonthLabels(
     List<List<HabitHeatmapCell>> weeks,
   ) {
     final labels = List<String?>.filled(weeks.length, null);
-    final fmt = DateFormat('MMM');
-    int? lastMonth;
-    int lastLabelCol = -3;
+    if (weeks.isEmpty) return labels;
 
+    final fmt = DateFormat('MMM');
     for (var col = 0; col < weeks.length; col++) {
-      final firstDay = weeks[col].first.date;
-      final lastDay = weeks[col].last.date;
-      final anchor = firstDay.month != lastDay.month ? lastDay : firstDay;
-      if (lastMonth != anchor.month) {
-        lastMonth = anchor.month;
-        if (col - lastLabelCol >= 2) {
-          labels[col] = fmt.format(anchor);
-          lastLabelCol = col;
+      for (final cell in weeks[col]) {
+        if (cell.date.day == 1) {
+          labels[col] = fmt.format(cell.date);
+          break;
         }
       }
     }
+
+    if (labels[0] == null && (weeks.length < 2 || labels[1] == null)) {
+      labels[0] = fmt.format(weeks[0].first.date);
+    }
+
     return labels;
   }
 }

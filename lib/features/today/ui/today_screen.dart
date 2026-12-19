@@ -137,7 +137,8 @@ class _TodayHabitList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completedCount = habits.where((h) => h.isCompleted).length;
+    final pending = habits.where((h) => !h.isCompleted).toList();
+    final completed = habits.where((h) => h.isCompleted).toList();
 
     return Align(
       alignment: Alignment.topCenter,
@@ -153,24 +154,100 @@ class _TodayHabitList extends StatelessWidget {
           children: [
             TodayProgressCard(
               date: date,
-              completedCount: completedCount,
+              completedCount: completed.length,
               totalCount: habits.length,
             ),
-            const SizedBox(height: AppSpacing.md),
-            for (var i = 0; i < habits.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.sm),
-              TodayHabitTile(
-                key: ValueKey(habits[i].habit.id),
-                item: habits[i],
-                onToggle: () => onToggle(habits[i].habit.id),
-                onOpenDetails: () => context.push(
-                  AppRoutes.habitDetailPath(habits[i].habit.id),
-                ),
+            if (pending.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _SectionHeader(
+                label: 'To do',
+                count: pending.length,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              for (var i = 0; i < pending.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                TodayHabitTile(
+                  key: ValueKey(pending[i].habit.id),
+                  item: pending[i],
+                  onToggle: () => onToggle(pending[i].habit.id),
+                  onOpenDetails: () => context.push(
+                    AppRoutes.habitDetailPath(pending[i].habit.id),
+                  ),
+                ),
+              ],
+            ],
+            if (completed.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _SectionHeader(
+                label: 'Completed',
+                count: completed.length,
+                isCompletedSection: true,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (var i = 0; i < completed.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                TodayHabitTile(
+                  key: ValueKey(completed[i].habit.id),
+                  item: completed[i],
+                  onToggle: () => onToggle(completed[i].habit.id),
+                  onOpenDetails: () => context.push(
+                    AppRoutes.habitDetailPath(completed[i].habit.id),
+                  ),
+                ),
+              ],
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.label,
+    required this.count,
+    this.isCompletedSection = false,
+  });
+
+  final String label;
+  final int count;
+  final bool isCompletedSection;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: isCompletedSection
+                ? colorScheme.onSurfaceVariant
+                : colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: isCompletedSection
+                ? colorScheme.primaryContainer.withValues(alpha: 0.6)
+                : colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Text(
+            '$count',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: colorScheme.onPrimaryContainer,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

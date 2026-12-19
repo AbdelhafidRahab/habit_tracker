@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,13 +8,14 @@ import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferenc
 import 'package:habit_tracker/core/global_fuctionality/logic/app_preferences_cubit.dart';
 import 'package:habit_tracker/core/helpers/constants.dart';
 import 'package:habit_tracker/core/routing/routes.dart';
-import 'package:habit_tracker/core/theming/habit_palette.dart';
 import 'package:habit_tracker/core/theming/styles.dart';
 import 'package:habit_tracker/core/widgets/modern_app_bar.dart';
+import 'package:habit_tracker/features/habits/data/models/schedule.dart';
+import 'package:habit_tracker/features/habits/ui/widgets/weekday_selector.dart';
 import 'package:habit_tracker/features/settings/data/backup_service.dart';
 import 'package:habit_tracker/features/settings/ui/widgets/import_backup_dialog.dart';
 
-/// User preferences for appearance, calendar week start, daily reminders, and
+/// User preferences for appearance, calendar week start, weekend days, and
 /// offline JSON backup export/import.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -25,57 +27,132 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _backupBusy = false;
 
-  Future<void> _toggleDailyReminder(bool enabled) async {
-    final cubit = context.read<AppPreferencesCubit>();
+  Future<void> _exportBackup() async {
+    if (_backupBusy) return;
     final messenger = ScaffoldMessenger.of(context);
-    final granted = await cubit.setDailyReminderEnabled(enabled);
-    if (!granted) {
+    final action = await showModalBottomSheet<_BackupExportAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final textTheme = Theme.of(sheetContext).textTheme;
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Export backup',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Choose whether to save the JSON file on this device or '
+                  'share it with another app.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: Icon(
+                    Icons.save_alt_rounded,
+                    color: colorScheme.primary,
+                  ),
+                  title: const Text('Save to device'),
+                  subtitle: const Text(
+                    'Pick a folder and save the backup JSON file locally.',
+                  ),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_BackupExportAction.save),
+                ),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: Icon(
+                    Icons.share_rounded,
+                    color: colorScheme.primary,
+                  ),
+                  title: const Text('Share backup'),
+                  subtitle: const Text(
+                    'Send the JSON file via email, messaging, or cloud apps.',
+                  ),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_BackupExportAction.share),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (action == null || !mounted) return;
+    setState(() => _backupBusy = true);
+    try {
+      final service = getIt<BackupService>();
+      final ok = action == _BackupExportAction.save
+          ? await service.saveBackupToDevice()
+          : await service.shareBackup();
+      if (ok) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                action == _BackupExportAction.save
+                    ? 'Backup saved to device.'
+                    : 'Backup ready to share.',
+              ),
+            ),
+          );
+      }
+    } on MissingPluginException {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
             content: Text(
-              'Notification permission was denied. Enable notifications in '
-              'system settings to use reminders.',
+              'Please stop and rebuild the app (flutter run) to enable saving.',
             ),
           ),
         );
-    }
-  }
-
-  Future<void> _pickDailyReminderTime(int currentMinutes) async {
-    final cubit = context.read<AppPreferencesCubit>();
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: ReminderTime.toTimeOfDay(currentMinutes),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      await cubit.setDailyReminderMinutes(ReminderTime.fromTimeOfDay(picked));
-    }
-  }
-
-  Future<void> _exportBackup() async {
-    if (_backupBusy) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _backupBusy = true);
-    try {
-      final exported = await getIt<BackupService>().exportToUserFile();
-      if (exported) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Backup exported.')),
-          );
-      }
+    } on PlatformException catch (error) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              error.message?.isNotEmpty == true
+                  ? 'Could not save backup: ${error.message}'
+                  : 'Could not save backup.',
+            ),
+          ),
+        );
     } catch (_) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Could not export backup.')),
+          SnackBar(
+            content: Text(
+              action == _BackupExportAction.save
+                  ? 'Could not save backup.'
+                  : 'Could not share backup.',
+            ),
+          ),
         );
     } finally {
       if (mounted) setState(() => _backupBusy = false);
@@ -103,9 +180,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             content: Text(
               mode == BackupImportMode.replace
                   ? 'Restored ${report.habitsImported} habits and '
-                      '${report.completionsImported} check-ins.'
+                        '${report.completionsImported} check-ins.'
                   : 'Merged ${report.habitsImported} new habits and '
-                      '${report.completionsImported} check-ins.',
+                        '${report.completionsImported} check-ins.',
             ),
           ),
         );
@@ -135,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: const ModernAppBar(
         title: 'Settings',
-        subtitle: 'Appearance, reminders & backup',
+        subtitle: 'Appearance, calendar & backup',
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -185,18 +262,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               cubit.setThemeMode(selection.first),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        'Accent color',
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      _AccentColorSwatches(
-                        selected: prefs.accentColor,
-                        onSelected: cubit.setAccentColor,
-                      ),
                     ],
                   ),
                 ),
@@ -228,14 +293,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: SegmentedButton<int>(
+                          showSelectedIcon: false,
                           segments: const [
                             ButtonSegment(
-                              value: DateTime.monday,
-                              label: Text('Monday'),
+                              value: DateTime.saturday,
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Sat', maxLines: 1),
+                              ),
                             ),
                             ButtonSegment(
                               value: DateTime.sunday,
-                              label: Text('Sunday'),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Sun', maxLines: 1),
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: DateTime.monday,
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Mon', maxLines: 1),
+                              ),
                             ),
                           ],
                           selected: {prefs.firstDayOfWeek},
@@ -243,43 +322,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               cubit.setFirstDayOfWeek(selection.first),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const _SettingsHeader('Reminders'),
-              const SizedBox(height: AppSpacing.sm),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      title: const Text('Daily check-in reminder'),
-                      subtitle: const Text(
-                        'On-device reminder to review your habits for today.',
-                      ),
-                      value: prefs.dailyReminderEnabled,
-                      onChanged: _toggleDailyReminder,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      enabled: prefs.dailyReminderEnabled,
-                      leading: const Icon(Icons.notifications_active_outlined),
-                      title: const Text('Daily reminder time'),
-                      trailing: Text(
-                        ReminderTime.format(prefs.dailyReminderMinutes),
+                      const SizedBox(height: AppSpacing.lg),
+                      const Divider(height: 1),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Weekend days',
                         style: textTheme.titleSmall?.copyWith(
-                          color: prefs.dailyReminderEnabled
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      onTap: () =>
-                          _pickDailyReminderTime(prefs.dailyReminderMinutes),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Updates Weekdays & Weekends presets everywhere.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      WeekdaySelector(
+                        mask: prefs.weekendMask,
+                        firstDayOfWeek: prefs.firstDayOfWeek,
+                        activeColor: colorScheme.primary,
+                        onDayToggled: (weekday) {
+                          final bit = Schedule.fromDays([weekday]);
+                          final next = prefs.weekendMask ^ bit;
+                          if (next > 0 && next < Schedule.everyDay) {
+                            cubit.setWeekendMask(next);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Weekends: ${_formatDaysList(prefs.weekendMask)} · '
+                        'Weekdays: ${_formatDaysList(prefs.weekdaysMask)}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -332,20 +413,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => context.push(AppRoutes.archivedHabits),
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: const Text('Open-source licenses'),
-                      subtitle: const Text(
-                        'Third-party packages and bundled font attributions.',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => showLicensePage(
-                        context: context,
-                        applicationName: AppConstants.appName,
-                        applicationVersion: AppConstants.appVersion,
-                      ),
-                    ),
-                    const Divider(height: 1),
                     const ListTile(
                       leading: Icon(Icons.verified_user_outlined),
                       title: Text(AppConstants.appName),
@@ -375,105 +442,16 @@ class _SettingsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }
 
-class _AccentColorSwatches extends StatelessWidget {
-  const _AccentColorSwatches({
-    required this.selected,
-    required this.onSelected,
-  });
+enum _BackupExportAction { save, share }
 
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    const choices = AppTheme.accentChoices;
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (var i = 0; i < choices.length; i++)
-          _AccentDot(
-            argb: choices[i],
-            selected: choices[i] == selected,
-            label: '${HabitPalette.nameOf(choices[i])} theme accent',
-            onTap: () => onSelected(choices[i]),
-          ),
-      ],
-    );
-  }
-}
-
-class _AccentDot extends StatelessWidget {
-  const _AccentDot({
-    required this.argb,
-    required this.selected,
-    required this.label,
-    required this.onTap,
-  });
-
-  final int argb;
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Color(argb);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    return Semantics(
-      label: label,
-      selected: selected,
-      button: true,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: HabitPalette.nameOf(argb),
-        child: InkResponse(
-          onTap: onTap,
-          radius: 26,
-          child: SizedBox.square(
-            dimension: 48,
-            child: Center(
-              child: AnimatedContainer(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 160),
-                width: 38,
-                height: 38,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? color : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                  ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+String _formatDaysList(int mask) {
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return Schedule.activeDays(mask).map((d) => dayNames[d - 1]).join(', ');
 }

@@ -126,11 +126,11 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Habit habit,  HabitStats stats)?  loaded,TResult Function()?  notFound,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Habit habit,  HabitStats stats,  Set<DateTime> completedDays)?  loaded,TResult Function()?  notFound,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HabitDetailLoading() when loading != null:
 return loading();case HabitDetailLoaded() when loaded != null:
-return loaded(_that.habit,_that.stats);case HabitDetailNotFound() when notFound != null:
+return loaded(_that.habit,_that.stats,_that.completedDays);case HabitDetailNotFound() when notFound != null:
 return notFound();case HabitDetailFailure() when failure != null:
 return failure(_that.message);case _:
   return orElse();
@@ -150,11 +150,11 @@ return failure(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Habit habit,  HabitStats stats)  loaded,required TResult Function()  notFound,required TResult Function( String message)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Habit habit,  HabitStats stats,  Set<DateTime> completedDays)  loaded,required TResult Function()  notFound,required TResult Function( String message)  failure,}) {final _that = this;
 switch (_that) {
 case HabitDetailLoading():
 return loading();case HabitDetailLoaded():
-return loaded(_that.habit,_that.stats);case HabitDetailNotFound():
+return loaded(_that.habit,_that.stats,_that.completedDays);case HabitDetailNotFound():
 return notFound();case HabitDetailFailure():
 return failure(_that.message);}
 }
@@ -170,11 +170,11 @@ return failure(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Habit habit,  HabitStats stats)?  loaded,TResult? Function()?  notFound,TResult? Function( String message)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Habit habit,  HabitStats stats,  Set<DateTime> completedDays)?  loaded,TResult? Function()?  notFound,TResult? Function( String message)?  failure,}) {final _that = this;
 switch (_that) {
 case HabitDetailLoading() when loading != null:
 return loading();case HabitDetailLoaded() when loaded != null:
-return loaded(_that.habit,_that.stats);case HabitDetailNotFound() when notFound != null:
+return loaded(_that.habit,_that.stats,_that.completedDays);case HabitDetailNotFound() when notFound != null:
 return notFound();case HabitDetailFailure() when failure != null:
 return failure(_that.message);case _:
   return null;
@@ -220,11 +220,18 @@ String toString() {
 
 
 class HabitDetailLoaded implements HabitDetailState {
-  const HabitDetailLoaded({required this.habit, required this.stats});
+  const HabitDetailLoaded({required this.habit, required this.stats,  Set<DateTime> completedDays = const <DateTime>{}}): _completedDays = completedDays;
   
 
  final  Habit habit;
  final  HabitStats stats;
+ final  Set<DateTime> _completedDays;
+@JsonKey() Set<DateTime> get completedDays {
+  if (_completedDays is EqualUnmodifiableSetView) return _completedDays;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_completedDays);
+}
+
 
 /// Create a copy of HabitDetailState
 /// with the given fields replaced by the non-null parameter values.
@@ -236,16 +243,16 @@ $HabitDetailLoadedCopyWith<HabitDetailLoaded> get copyWith => _$HabitDetailLoade
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitDetailLoaded&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.stats, stats) || other.stats == stats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HabitDetailLoaded&&const DeepCollectionEquality().equals(other.habit, habit)&&(identical(other.stats, stats) || other.stats == stats)&&const DeepCollectionEquality().equals(other._completedDays, _completedDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),stats);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(habit),stats,const DeepCollectionEquality().hash(_completedDays));
 
 @override
 String toString() {
-  return 'HabitDetailState.loaded(habit: $habit, stats: $stats)';
+  return 'HabitDetailState.loaded(habit: $habit, stats: $stats, completedDays: $completedDays)';
 }
 
 
@@ -256,7 +263,7 @@ abstract mixin class $HabitDetailLoadedCopyWith<$Res> implements $HabitDetailSta
   factory $HabitDetailLoadedCopyWith(HabitDetailLoaded value, $Res Function(HabitDetailLoaded) _then) = _$HabitDetailLoadedCopyWithImpl;
 @useResult
 $Res call({
- Habit habit, HabitStats stats
+ Habit habit, HabitStats stats, Set<DateTime> completedDays
 });
 
 
@@ -273,11 +280,12 @@ class _$HabitDetailLoadedCopyWithImpl<$Res>
 
 /// Create a copy of HabitDetailState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? habit = freezed,Object? stats = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? habit = freezed,Object? stats = null,Object? completedDays = null,}) {
   return _then(HabitDetailLoaded(
 habit: freezed == habit ? _self.habit : habit // ignore: cast_nullable_to_non_nullable
 as Habit,stats: null == stats ? _self.stats : stats // ignore: cast_nullable_to_non_nullable
-as HabitStats,
+as HabitStats,completedDays: null == completedDays ? _self._completedDays : completedDays // ignore: cast_nullable_to_non_nullable
+as Set<DateTime>,
   ));
 }
 
