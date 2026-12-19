@@ -137,7 +137,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('updates theme mode, first weekday, and reminder on Settings tab',
+  testWidgets('updates theme mode and first weekday on Settings tab',
       (WidgetTester tester) async {
     await setupDependencyInjection(
       database: db,
@@ -147,7 +147,7 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await pumpFrames(tester);
 
-    // Navigate to the 4th bottom-bar tab: Settings.
+    // Navigate to the Settings tab.
     await tester.tap(find.text('Settings'));
     await pumpFrames(tester);
 
@@ -166,8 +166,14 @@ void main() {
       'dark',
     );
 
-    // Switch first day of week to Sunday.
-    await tester.tap(find.text('Sun'));
+    // Switch first day of week to Sunday (scope to the SegmentedButton since
+    // Weekend days also renders 3-letter weekday chips including 'Sun').
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<int>),
+        matching: find.text('Sun'),
+      ),
+    );
     await pumpFrames(tester);
     expect(
       await getIt<SettingsRepository>().get(SettingKeys.firstDayOfWeek),
