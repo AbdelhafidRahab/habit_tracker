@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
@@ -17,12 +18,14 @@ class HabitHeatmapCard extends StatefulWidget {
     required this.accentColor,
     this.title,
     this.headerBottom,
+    this.onDayTap,
   });
 
   final List<List<HabitHeatmapCell>> weeks;
   final Color accentColor;
   final String? title;
   final Widget? headerBottom;
+  final ValueChanged<DateTime>? onDayTap;
 
   @override
   State<HabitHeatmapCard> createState() => _HabitHeatmapCardState();
@@ -130,6 +133,15 @@ class _HabitHeatmapCardState extends State<HabitHeatmapCard> {
               const SizedBox(height: AppSpacing.sm),
               widget.headerBottom!,
             ],
+            if (widget.onDayTap != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Tap any past day to mark done or undo',
+                style: textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -187,6 +199,7 @@ class _HabitHeatmapCardState extends State<HabitHeatmapCard> {
                                   cell: weeks[col][row],
                                   size: cellSize,
                                   accentColor: accentColor,
+                                  onTap: widget.onDayTap,
                                 ),
                               ],
                             ],
@@ -289,11 +302,13 @@ class _HabitHeatmapCellBox extends StatelessWidget {
     required this.cell,
     required this.size,
     required this.accentColor,
+    this.onTap,
   });
 
   final HabitHeatmapCell cell;
   final double size;
   final Color accentColor;
+  final ValueChanged<DateTime>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -342,9 +357,20 @@ class _HabitHeatmapCellBox extends StatelessWidget {
       HeatmapCellState.future => '',
     };
 
+    final interactive = onTap != null
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick().ignore();
+              onTap!(cell.date);
+            },
+            child: box,
+          )
+        : box;
+
     return Tooltip(
       message: '$dateText · $statusText',
-      child: box,
+      child: interactive,
     );
   }
 }

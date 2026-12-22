@@ -101,5 +101,41 @@ void main() {
       expect(todayAfter.habits.single.currentStreak, 2);
       expect(todayAfter.habits.single.recentDays.last.isToday, isTrue);
     });
+
+    test('HabitDetailCubit toggles past dates and rejects future dates',
+        () async {
+      final today = DateTime(2026, 12, 22, 10, 0);
+      final id = await habitRepo.createHabit(
+        name: 'Journal',
+        scheduleMask: Schedule.everyDay,
+      );
+
+      final detailCubit = HabitDetailCubit(
+        habitRepo,
+        completionRepo,
+        clock: () => today,
+      )..watchHabit(id);
+      addTearDown(detailCubit.close);
+
+      await detailCubit.stream.firstWhere((s) => s is HabitDetailLoaded);
+
+      // Future dates are rejected.
+      final futureOk = await detailCubit.toggleCompletionForDate(
+        DateTime(2026, 12, 23),
+      );
+      expect(futureOk, isFalse);
+
+      // Past dates can be toggled and update streaks immediately.
+      final yesterdayOk = await detailCubit.toggleCompletionForDate(
+        DateTime(2026, 12, 21),
+      );
+      expect(yesterdayOk, isTrue);
+
+      final updated = await detailCubit.stream.firstWhere(
+        (s) => s is HabitDetailLoaded && s.stats.totalCompletions == 1,
+      ) as HabitDetailLoaded;
+      expect(updated.stats.streaks.current, 1);
+      expect(updated.completedDays, contains(DateTime(2026, 12, 21)));
+    });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:habit_tracker/core/global_fuctionality/data/models/app_preferences.dart';
@@ -22,11 +23,17 @@ class TodayHabitTile extends StatelessWidget {
     required this.item,
     required this.onToggle,
     required this.onOpenDetails,
+    this.selectedDate,
+    this.onToggleDate,
+    this.isViewingToday = true,
   });
 
   final TodayHabit item;
   final VoidCallback onToggle;
   final VoidCallback onOpenDetails;
+  final DateTime? selectedDate;
+  final ValueChanged<DateTime>? onToggleDate;
+  final bool isViewingToday;
 
   @override
   Widget build(BuildContext context) {
@@ -44,8 +51,9 @@ class TodayHabitTile extends StatelessWidget {
       weekendMask: weekendMask,
     );
 
+    final completedText = isViewingToday ? 'Completed today' : 'Completed';
     final statusAnnouncement = completed
-        ? 'Completed today'
+        ? completedText
         : 'Not completed, $scheduleLabel';
     final streakAnnouncement = item.currentStreak > 0
         ? ', ${item.currentStreak} completion streak'
@@ -102,7 +110,7 @@ class TodayHabitTile extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            completed ? 'Completed today' : scheduleLabel,
+                            completed ? completedText : scheduleLabel,
                             style: textTheme.bodyMedium?.copyWith(
                               color: completed
                                   ? accent
@@ -129,6 +137,8 @@ class TodayHabitTile extends StatelessWidget {
                     days: item.recentDays,
                     accent: accent,
                     firstDayOfWeek: firstDayOfWeek,
+                    selectedDate: selectedDate,
+                    onToggleDate: onToggleDate,
                   ),
                 ],
               ],
@@ -145,11 +155,15 @@ class _MiniDayStrip extends StatelessWidget {
     required this.days,
     required this.accent,
     required this.firstDayOfWeek,
+    this.selectedDate,
+    this.onToggleDate,
   });
 
   final List<HabitHeatmapCell> days;
   final Color accent;
   final int firstDayOfWeek;
+  final DateTime? selectedDate;
+  final ValueChanged<DateTime>? onToggleDate;
 
   static const double _cellSize = 14;
   static const double _cellGap = 3.5;
@@ -297,17 +311,34 @@ class _MiniDayStrip extends StatelessWidget {
         ),
     };
 
-    return Container(
+    final isHighlighted = selectedDate != null
+        ? cell.date == selectedDate
+        : cell.isToday;
+
+    final box = Container(
       width: _cellSize,
       height: _cellSize,
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(3.5),
         border: Border.all(
-          color: cell.isToday ? colorScheme.onSurface : border,
-          width: cell.isToday ? 1.5 : 1,
+          color: isHighlighted ? colorScheme.onSurface : border,
+          width: isHighlighted ? 1.6 : 1,
         ),
       ),
+    );
+
+    if (onToggleDate == null || cell.state == HeatmapCellState.future) {
+      return box;
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick().ignore();
+        onToggleDate!(cell.date);
+      },
+      child: box,
     );
   }
 }

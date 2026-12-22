@@ -30,15 +30,23 @@ class TodayCubit extends Cubit<TodayState> {
   StreamSubscription<List<Habit>>? _habitsSubscription;
   StreamSubscription<List<Completion>>? _completionsSubscription;
 
-  DateTime? _date;
+  DateTime? _todayDate;
+  DateTime? _selectedDate;
   List<Habit>? _habits;
   List<Completion>? _completions;
+
+  /// Real calendar date for today according to the cubit's clock.
+  DateTime get todayDate => _todayDate ?? _today();
+
+  /// Whether the cubit is currently showing today rather than a past day.
+  bool get isViewingToday => (_selectedDate ?? todayDate) == todayDate;
 
   /// Starts (or restarts) watching habits and completions for the current
   /// calendar day.
   void watchToday() {
     final today = _today();
-    _date = today;
+    _todayDate = today;
+    _selectedDate = today;
     _habits = null;
     _completions = null;
 
@@ -65,15 +73,56 @@ class TodayCubit extends Cubit<TodayState> {
   /// Reloads when the calendar day has changed since the last load, e.g.
   /// when the app returns to the foreground after midnight.
   void refreshIfDayChanged() {
-    if (_date != _today()) watchToday();
+    final nowToday = _today();
+    if (_todayDate == nowToday) return;
+    final wasOnToday = _selectedDate == null || _selectedDate == _todayDate;
+    _todayDate = nowToday;
+    if (wasOnToday) {
+      _selectedDate = nowToday;
+    }
+    _emitLoaded();
   }
 
-  /// Marks a habit complete for today, or undoes today's completion.
+  /// Switches the view to [date] (clamped to no later than today) so the user
+  /// can review or check off habits for previous days.
+  void selectDate(DateTime date) {
+    final today = _today();
+    _todayDate = today;
+    final normalized = StreakCalculator.normalizeDate(date);
+    _selectedDate = normalized.isAfter(today) ? today : normalized;
+    _emitLoaded();
+  }
+
+  /// Navigates one calendar day backward.
+  void previousDay() {
+    final current = _selectedDate ?? _today();
+    selectDate(StreakCalculator.addDays(current, -1));
+  }
+
+  /// Navigates one calendar day forward, stopping at today.
+  void nextDay() {
+    final current = _selectedDate ?? _today();
+    selectDate(StreakCalculator.addDays(current, 1));
+  }
+
+  /// Returns to the current calendar day.
+  void goToToday() => selectDate(_today());
+
+  /// Marks a habit complete for the currently selected date, or undoes its
+  /// completion on that date.
   ///
   /// Returns `false` if the operation failed.
-  Future<bool> toggleCompletion(int habitId) async {
+  Future<bool> toggleCompletion(int habitId) =>
+      toggleCompletionForDate(habitId, _selectedDate ?? _today());
+
+  /// Marks [habitId] complete for [date] (`<= today`), or undoes its
+  /// completion on that date.
+  Future<bool> toggleCompletionForDate(int habitId, DateTime date) async {
+    final today = _today();
+    final targetDate = StreakCalculator.normalizeDate(date);
+    if (targetDate.isAfter(today)) return false;
     try {
-      await _completionRepository.toggleCompletion(habitId, _date ?? _today());
+      await _completionRepository.toggleCompletion(habitId, targetDate);
       return true;
     } catch (error, stackTrace) {
       addError(error, stackTrace);
@@ -82,10 +131,15 @@ class TodayCubit extends Cubit<TodayState> {
   }
 
   void _emitLoaded() {
-    final date = _date;
+    final today = _todayDate;
+    final selectedDate = _selectedDate;
     final habits = _habits;
     final completions = _completions;
-    if (date == null || habits == null || completions == null || isClosed) {
+    if (today == null ||
+        selectedDate == null ||
+        habits == null ||
+        completions == null ||
+        isClosed) {
       return;
     }
 
@@ -97,18 +151,20 @@ class TodayCubit extends Cubit<TodayState> {
 
     final scheduled = <TodayHabit>[];
     for (final habit in habits) {
-      if (!Schedule.isScheduledOn(habit.scheduleMask, date.weekday)) continue;
+      if (!Schedule.isScheduledOn(habit.scheduleMask, selectedDate.weekday)) {
+        continue;
+      }
       final days = datesByHabit[habit.id] ?? const <DateTime>{};
       final streaks = StreakCalculator.computeStreaks(
         scheduleMask: habit.scheduleMask,
         completionDates: days,
-        today: date,
+        today: today,
       );
-      final recentDays = _buildRecentDays(habit, days, date);
+      final recentDays = _buildRecentDays(habit, days, today);
       scheduled.add(
         TodayHabit(
           habit: habit,
-          isCompleted: days.contains(date),
+          isCompleted: days.contains(selectedDate),
           currentStreak: streaks.current,
           recentDays: recentDays,
         ),
@@ -117,7 +173,7 @@ class TodayCubit extends Cubit<TodayState> {
 
     emit(
       TodayState.loaded(
-        date: date,
+        date: selectedDate,
         habits: scheduled,
         hasActiveHabits: habits.isNotEmpty,
       ),
