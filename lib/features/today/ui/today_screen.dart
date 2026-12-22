@@ -55,6 +55,44 @@ class _TodayScreenState extends State<TodayScreen>
     }
   }
 
+  Future<void> _toggleForDate(
+    BuildContext context,
+    int habitId,
+    DateTime date,
+  ) async {
+    final cubit = context.read<TodayCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await cubit.toggleCompletionForDate(habitId, date);
+    if (!ok) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not update completion.')),
+        );
+    }
+  }
+
+  Future<void> _pickDate(BuildContext context, DateTime selectedDate) async {
+    final cubit = context.read<TodayCubit>();
+    final today = cubit.todayDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate.isAfter(today) ? today : selectedDate,
+      firstDate: DateTime(today.year - 10),
+      lastDate: today,
+    );
+    if (picked != null && mounted) {
+      cubit.selectDate(picked);
+    }
+  }
+
+  static String _titleForDate(DateTime date, DateTime today) {
+    if (date == today) return 'Today';
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    if (date == yesterday) return 'Yesterday';
+    return DateFormat('EEE, MMM d').format(date);
+  }
+
   static void _triggerHaptic() {
     HapticFeedback.lightImpact().ignore();
   }
@@ -63,18 +101,49 @@ class _TodayScreenState extends State<TodayScreen>
   Widget build(BuildContext context) {
     return BlocBuilder<TodayCubit, TodayState>(
       builder: (context, state) {
+        final cubit = context.read<TodayCubit>();
+        final today = cubit.todayDate;
+        final isViewingToday = cubit.isViewingToday;
+
+        final title = switch (state) {
+          TodayLoaded(:final date) => _titleForDate(date, today),
+          _ => 'Today',
+        };
+
         final subtitle = switch (state) {
           TodayLoaded(:final date, :final hasActiveHabits)
               when hasActiveHabits =>
-            DateFormat('EEEE, MMM d').format(date),
+            isViewingToday
+                ? DateFormat('EEEE, MMM d').format(date)
+                : DateFormat('EEEE, MMM d, y').format(date),
           TodayLoaded() => 'Build lasting habits',
           _ => null,
         };
 
+        final loadedState = state is TodayLoaded ? state : null;
+
         return Scaffold(
           appBar: ModernAppBar(
-            title: 'Today',
+            title: title,
             subtitle: subtitle,
+            actions: [
+              if (loadedState != null && loadedState.hasActiveHabits) ...[
+                if (!isViewingToday) ...[
+                  AppBarActionChip(
+                    icon: Icons.today_rounded,
+                    tooltip: 'Jump back to today',
+                    onPressed: cubit.goToToday,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+                _AppBarDateControls(
+                  isToday: isViewingToday,
+                  onPreviousDay: cubit.previousDay,
+                  onPickDate: () => _pickDate(context, loadedState.date),
+                  onNextDay: cubit.nextDay,
+                ),
+              ],
+            ],
           ),
           floatingActionButton: FloatingActionButton(
             heroTag: 'today_fab',
@@ -102,20 +171,12 @@ class _TodayScreenState extends State<TodayScreen>
                   label: const Text('Create habit'),
                 ),
               ),
-            TodayLoaded(:final habits) when habits.isEmpty => EmptyState(
-                icon: Icons.wb_sunny_outlined,
-                title: 'Nothing scheduled today',
-                message: 'Enjoy your rest day — none of your active habits '
-                    'are scheduled for today.',
-                action: OutlinedButton(
-                  onPressed: () => context.go(AppRoutes.habits),
-                  child: const Text('View all habits'),
-                ),
-              ),
             TodayLoaded(:final date, :final habits) => _TodayHabitList(
                 date: date,
+                isToday: isViewingToday,
                 habits: habits,
                 onToggle: (id) => _toggle(context, id),
+                onToggleDate: (id, day) => _toggleForDate(context, id, day),
               ),
           },
         );
@@ -124,16 +185,117 @@ class _TodayScreenState extends State<TodayScreen>
   }
 }
 
+class _AppBarDateControls extends StatelessWidget {
+  const _AppBarDateControls({
+    required this.isToday,
+    required this.onPreviousDay,
+    required this.onPickDate,
+    required this.onNextDay,
+  });
+
+  final bool isToday;
+  final VoidCallback onPreviousDay;
+  final VoidCallback onPickDate;
+  final VoidCallback onNextDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        side: BorderSide(color: colorScheme.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _DateControlButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: 'Previous day',
+            onPressed: onPreviousDay,
+          ),
+          Container(
+            width: 1,
+            height: 20,
+            color: colorScheme.outline.withValues(alpha: 0.7),
+          ),
+          _DateControlButton(
+            icon: Icons.calendar_today_rounded,
+            iconSize: 16,
+            tooltip: 'Pick a date',
+            onPressed: onPickDate,
+          ),
+          Container(
+            width: 1,
+            height: 20,
+            color: colorScheme.outline.withValues(alpha: 0.7),
+          ),
+          _DateControlButton(
+            icon: Icons.chevron_right_rounded,
+            tooltip: 'Next day',
+            onPressed: isToday ? null : onNextDay,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateControlButton extends StatelessWidget {
+  const _DateControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.iconSize = 20,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final enabled = onPressed != null;
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          width: 38,
+          height: 44,
+          child: Icon(
+            icon,
+            size: iconSize,
+            color: enabled
+                ? colorScheme.onSurface
+                : colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TodayHabitList extends StatelessWidget {
   const _TodayHabitList({
     required this.date,
+    required this.isToday,
     required this.habits,
     required this.onToggle,
+    required this.onToggleDate,
   });
 
   final DateTime date;
+  final bool isToday;
   final List<TodayHabit> habits;
   final ValueChanged<int> onToggle;
+  final void Function(int habitId, DateTime date) onToggleDate;
 
   @override
   Widget build(BuildContext context) {
@@ -153,10 +315,27 @@ class _TodayHabitList extends StatelessWidget {
           ),
           children: [
             TodayProgressCard(
-              date: date,
               completedCount: completed.length,
               totalCount: habits.length,
             ),
+            if (habits.isEmpty) ...[
+              const SizedBox(height: AppSpacing.xl),
+              EmptyState(
+                icon: Icons.wb_sunny_outlined,
+                title: isToday
+                    ? 'Nothing scheduled today'
+                    : 'Nothing scheduled on this day',
+                message: isToday
+                    ? 'Enjoy your rest day — none of your active habits are '
+                        'scheduled for today.'
+                    : 'None of your active habits were scheduled for '
+                        '${DateFormat('EEEE, MMM d').format(date)}.',
+                action: OutlinedButton(
+                  onPressed: () => context.go(AppRoutes.habits),
+                  child: const Text('View all habits'),
+                ),
+              ),
+            ],
             if (pending.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
               _SectionHeader(
@@ -169,7 +348,10 @@ class _TodayHabitList extends StatelessWidget {
                 TodayHabitTile(
                   key: ValueKey(pending[i].habit.id),
                   item: pending[i],
+                  selectedDate: date,
+                  isViewingToday: isToday,
                   onToggle: () => onToggle(pending[i].habit.id),
+                  onToggleDate: (day) => onToggleDate(pending[i].habit.id, day),
                   onOpenDetails: () => context.push(
                     AppRoutes.habitDetailPath(pending[i].habit.id),
                   ),
@@ -189,7 +371,11 @@ class _TodayHabitList extends StatelessWidget {
                 TodayHabitTile(
                   key: ValueKey(completed[i].habit.id),
                   item: completed[i],
+                  selectedDate: date,
+                  isViewingToday: isToday,
                   onToggle: () => onToggle(completed[i].habit.id),
+                  onToggleDate: (day) =>
+                      onToggleDate(completed[i].habit.id, day),
                   onOpenDetails: () => context.push(
                     AppRoutes.habitDetailPath(completed[i].habit.id),
                   ),

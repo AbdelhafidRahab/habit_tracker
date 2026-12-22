@@ -150,5 +150,53 @@ void main() {
       ) as TodayLoaded;
       expect(undone.habits.single.isCompleted, isFalse);
     });
+
+    test('navigates to previous days, backfills check-ins, and clamps future dates',
+        () async {
+      // Tuesday 2026-12-22
+      final tuesday = DateTime(2026, 12, 22, 10, 0);
+      final habitId = await habitRepo.createHabit(
+        name: 'Read',
+        scheduleMask: Schedule.everyDay,
+      );
+
+      final cubit = TodayCubit(
+        habitRepo,
+        completionRepo,
+        clock: () => tuesday,
+      )..watchToday();
+      addTearDown(cubit.close);
+
+      await cubit.stream.firstWhere((s) => s is TodayLoaded);
+      expect(cubit.isViewingToday, isTrue);
+
+      // Trying to advance past today stays on today.
+      cubit.nextDay();
+      expect(cubit.isViewingToday, isTrue);
+
+      // Navigate to yesterday (Monday 2026-12-21) and check off the habit.
+      cubit.previousDay();
+      final yesterdayState = cubit.state as TodayLoaded;
+      expect(yesterdayState.date, DateTime(2026, 12, 21));
+      expect(cubit.isViewingToday, isFalse);
+      expect(yesterdayState.habits.single.isCompleted, isFalse);
+
+      final ok = await cubit.toggleCompletion(habitId);
+      expect(ok, isTrue);
+
+      final checkedYesterday = await cubit.stream.firstWhere(
+        (s) => s is TodayLoaded && s.habits.single.isCompleted,
+      ) as TodayLoaded;
+      expect(checkedYesterday.date, DateTime(2026, 12, 21));
+      expect(checkedYesterday.habits.single.currentStreak, 1);
+
+      // Jump back to today: today is still unchecked, while the live streak reflects yesterday.
+      cubit.goToToday();
+      final backToday = cubit.state as TodayLoaded;
+      expect(backToday.date, DateTime(2026, 12, 22));
+      expect(cubit.isViewingToday, isTrue);
+      expect(backToday.habits.single.isCompleted, isFalse);
+      expect(backToday.habits.single.currentStreak, 1);
+    });
   });
 }

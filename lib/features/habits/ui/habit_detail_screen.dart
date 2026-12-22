@@ -377,6 +377,11 @@ class _HabitDetailBodyState extends State<_HabitDetailBody> {
               weeks: weeks,
               accentColor: accent,
               title: _rangeTitle(),
+              onDayTap: isArchived
+                  ? null
+                  : (date) => context
+                      .read<HabitDetailCubit>()
+                      .toggleCompletionForDate(date),
               headerBottom: Wrap(
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,

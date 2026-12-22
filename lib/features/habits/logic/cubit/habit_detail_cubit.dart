@@ -87,11 +87,17 @@ class HabitDetailCubit extends Cubit<HabitDetailState> {
   }
 
   /// Toggles today's completion for the watched habit.
-  Future<bool> toggleTodayCompletion() async {
+  Future<bool> toggleTodayCompletion() => toggleCompletionForDate(_today());
+
+  /// Toggles completion for [date] (`<= today`) so users can backfill missed
+  /// check-ins or undo a past day directly from the heatmap.
+  Future<bool> toggleCompletionForDate(DateTime date) async {
     final habitId = _habitId;
     if (habitId == null) return false;
+    final normalized = StreakCalculator.normalizeDate(date);
+    if (normalized.isAfter(_today())) return false;
     try {
-      await _completionRepository.toggleCompletion(habitId, _today());
+      await _completionRepository.toggleCompletion(habitId, normalized);
       return true;
     } catch (error, stackTrace) {
       addError(error, stackTrace);
